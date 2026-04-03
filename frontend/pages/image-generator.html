@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Image Generator — BlogAI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .tool-hero {
+      background: linear-gradient(135deg, rgba(168,85,247,0.15) 0%, rgba(59,130,246,0.1) 100%);
+      border: 1px solid rgba(168,85,247,0.25);
+      border-radius: var(--radius);
+      padding: 28px 32px;
+      margin-bottom: 24px;
+      display: flex; align-items: center; gap: 20px;
+    }
+    .tool-hero-icon { font-size: 2.8rem; }
+    .tool-hero-title { font-size: 1.5rem; font-weight: 700; color: var(--text); }
+    .tool-hero-sub { color: var(--text2); font-size: 0.9rem; margin-top: 4px; }
+
+    .gen-layout { display: grid; grid-template-columns: 380px 1fr; gap: 20px; }
+    @media(max-width:900px){ .gen-layout { grid-template-columns: 1fr; } }
+
+    .img-controls { display: flex; flex-direction: column; gap: 14px; }
+    .form-group label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--text2); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em; }
+    .form-group textarea, .form-group select, .form-group input[type=range] {
+      width: 100%; background: var(--surface2); border: 1px solid var(--border2);
+      border-radius: var(--radius-sm); color: var(--text); font-size: 0.9rem;
+      padding: 10px 12px; outline: none; transition: var(--transition);
+      font-family: inherit;
+    }
+    .form-group textarea:focus, .form-group select:focus { border-color: var(--purple); }
+    .form-group textarea { resize: vertical; min-height: 110px; }
+
+    .style-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .style-btn {
+      padding: 8px 6px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border2); background: var(--surface2);
+      color: var(--text2); cursor: pointer; font-size: 0.78rem;
+      text-align: center; transition: var(--transition);
+    }
+    .style-btn:hover, .style-btn.active {
+      border-color: var(--purple); color: var(--purple);
+      background: rgba(168,85,247,0.1);
+    }
+
+    .size-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .size-btn {
+      padding: 10px 6px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border2); background: var(--surface2);
+      color: var(--text2); cursor: pointer; font-size: 0.78rem;
+      text-align: center; transition: var(--transition);
+    }
+    .size-btn .size-ratio { font-size: 1rem; margin-bottom: 3px; }
+    .size-btn:hover, .size-btn.active {
+      border-color: var(--purple); color: var(--purple);
+      background: rgba(168,85,247,0.1);
+    }
+
+    .btn-purple {
+      background: linear-gradient(135deg, #7c3aed, #a855f7);
+      color: #fff; border: none; padding: 13px 24px;
+      border-radius: var(--radius-sm); cursor: pointer;
+      font-size: 0.95rem; font-weight: 600; width: 100%;
+      transition: var(--transition);
+    }
+    .btn-purple:hover { opacity: 0.88; transform: translateY(-1px); }
+    .btn-purple:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .img-result-area {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); min-height: 520px;
+      display: flex; flex-direction: column;
+    }
+    .result-header {
+      padding: 16px 20px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .result-header-title { font-weight: 600; font-size: 0.95rem; }
+    .result-body {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      padding: 24px; flex-direction: column; gap: 16px;
+    }
+    .placeholder-box {
+      width: 100%; max-width: 480px; aspect-ratio: 1/1;
+      border: 2px dashed var(--border2); border-radius: var(--radius);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: var(--text3); gap: 12px;
+    }
+    .placeholder-box .ph-icon { font-size: 3rem; }
+    .placeholder-box .ph-text { font-size: 0.88rem; }
+
+    #generated-img {
+      width: 100%; max-width: 480px; border-radius: var(--radius);
+      display: none; box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    }
+    .img-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+    .btn-sm {
+      padding: 8px 16px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border2); background: var(--surface2);
+      color: var(--text2); cursor: pointer; font-size: 0.82rem;
+      transition: var(--transition); text-decoration: none;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-sm:hover { border-color: var(--purple); color: var(--purple); }
+
+    .loading-spinner {
+      display: none; flex-direction: column; align-items: center; gap: 16px;
+    }
+    .spinner {
+      width: 48px; height: 48px;
+      border: 3px solid var(--border2);
+      border-top-color: var(--purple);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .model-tag {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 10px; border-radius: 20px; font-size: 0.75rem;
+      background: rgba(168,85,247,0.15); color: var(--purple);
+      border: 1px solid rgba(168,85,247,0.3);
+    }
+
+    .history-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 12px; margin-top: 16px;
+    }
+    .history-thumb {
+      aspect-ratio: 1/1; border-radius: var(--radius-sm);
+      overflow: hidden; cursor: pointer; border: 2px solid transparent;
+      transition: var(--transition); background: var(--surface2);
+    }
+    .history-thumb:hover { border-color: var(--purple); }
+    .history-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  </style>
+</head>
+<body>
+
+<!-- ── SIDEBAR ────────────────────────────────────────── -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-box">✦</div>
+    <span class="logo-name">BlogAI</span>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="/"              class="nav-link"><span class="nav-icon">⊡</span>Dashboard</a>
+    <a href="/generate"      class="nav-link"><span class="nav-icon">✦</span>Generate Blog</a>
+    <a href="/image-generator" class="nav-link active"><span class="nav-icon">🖼</span>AI Images</a>
+    <a href="/video-generator" class="nav-link"><span class="nav-icon">🎬</span>AI Videos</a>
+    <a href="/chat"          class="nav-link"><span class="nav-icon">💬</span>AI Chat</a>
+    <a href="/myblogs"       class="nav-link"><span class="nav-icon">☰</span>My Blogs</a>
+    <a href="/agents"        class="nav-link"><span class="nav-icon">◈</span>Agents</a>
+    <a href="/settings"      class="nav-link"><span class="nav-icon">⚙</span>Settings</a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-ava">A</div>
+    <div><div class="user-name">admin</div><div class="user-role">Author</div></div>
+    <button class="logout-btn" title="Logout">⏻</button>
+  </div>
+</aside>
+
+<!-- ── MAIN ───────────────────────────────────────────── -->
+<main class="main">
+  <div class="page-head">
+    <div class="page-title">AI Image Generator</div>
+    <div class="page-sub">Generate stunning images with DALL·E 3 — No login required</div>
+  </div>
+
+  <div class="page-body">
+
+    <div class="tool-hero">
+      <div class="tool-hero-icon">🖼️</div>
+      <div>
+        <div class="tool-hero-title">Create AI Images Instantly</div>
+        <div class="tool-hero-sub">Powered by DALL·E 3 · Multiple styles · Multiple sizes · Free to use</div>
+      </div>
+      <div style="margin-left:auto;">
+        <span class="model-tag">✦ DALL·E 3</span>
+      </div>
+    </div>
+
+    <div class="gen-layout">
+
+      <!-- Controls -->
+      <div class="img-controls">
+        <div class="card" style="padding:20px; display:flex; flex-direction:column; gap:16px;">
+
+          <div class="form-group">
+            <label>Describe your image</label>
+            <textarea id="img-prompt" placeholder="A futuristic city at sunset with flying cars, neon lights, ultra realistic, 8K quality..."></textarea>
+          </div>
+
+          <div class="form-group">
+            <label>Art Style</label>
+            <div class="style-grid" id="style-grid">
+              <button class="style-btn active" data-style="photorealistic">📷 Realistic</button>
+              <button class="style-btn" data-style="digital art">🎨 Digital Art</button>
+              <button class="style-btn" data-style="oil painting">🖌️ Oil Paint</button>
+              <button class="style-btn" data-style="watercolor">💧 Watercolor</button>
+              <button class="style-btn" data-style="anime">⛩️ Anime</button>
+              <button class="style-btn" data-style="3d render">🧊 3D Render</button>
+              <button class="style-btn" data-style="sketch pencil drawing">✏️ Sketch</button>
+              <button class="style-btn" data-style="cinematic film">🎬 Cinematic</button>
+              <button class="style-btn" data-style="pixel art">👾 Pixel Art</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Image Size</label>
+            <div class="size-grid" id="size-grid">
+              <button class="size-btn active" data-size="1024x1024">
+                <div class="size-ratio">⬛</div>1024×1024<br><small>Square</small>
+              </button>
+              <button class="size-btn" data-size="1792x1024">
+                <div class="size-ratio">▬</div>1792×1024<br><small>Landscape</small>
+              </button>
+              <button class="size-btn" data-size="1024x1792">
+                <div class="size-ratio">▮</div>1024×1792<br><small>Portrait</small>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Quality</label>
+            <select id="img-quality">
+              <option value="standard">Standard</option>
+              <option value="hd" selected>HD (High Quality)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Number of Images</label>
+            <select id="img-count">
+              <option value="1" selected>1 Image</option>
+              <option value="2">2 Images</option>
+              <option value="3">3 Images</option>
+              <option value="4">4 Images</option>
+            </select>
+          </div>
+
+          <button class="btn-purple" id="gen-btn" onclick="generateImage()">
+            🖼️ Generate Image
+          </button>
+
+        </div>
+      </div>
+
+      <!-- Result -->
+      <div class="img-result-area">
+        <div class="result-header">
+          <div class="result-header-title">Generated Image</div>
+          <span class="model-tag" id="model-label">✦ DALL·E 3 · HD</span>
+        </div>
+        <div class="result-body" id="result-body">
+
+          <div class="placeholder-box" id="placeholder">
+            <div class="ph-icon">🖼️</div>
+            <div class="ph-text">Your generated image will appear here</div>
+            <div style="font-size:.78rem;color:var(--text3);">Describe what you want and click Generate</div>
+          </div>
+
+          <div class="loading-spinner" id="loading-spinner">
+            <div class="spinner"></div>
+            <div style="color:var(--text2);font-size:.9rem;">Generating your image...</div>
+            <div style="color:var(--text3);font-size:.8rem;" id="loading-msg">This may take 10–20 seconds</div>
+          </div>
+
+          <img id="generated-img" alt="Generated image" />
+
+          <div class="img-actions" id="img-actions" style="display:none;">
+            <button class="btn-sm" onclick="downloadImage()">⬇️ Download</button>
+            <button class="btn-sm" onclick="copyImageUrl()">🔗 Copy URL</button>
+            <button class="btn-sm" onclick="regenerate()">🔄 Regenerate</button>
+            <button class="btn-sm" onclick="useInBlog()">✦ Use in Blog</button>
+          </div>
+
+          <!-- History thumbs -->
+          <div id="history-container" style="width:100%;display:none;">
+            <div style="font-size:.82rem;color:var(--text2);font-weight:600;margin-top:8px;">Session History</div>
+            <div class="history-grid" id="history-grid"></div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</main>
+
+<script src="/js/utils.js"></script>
+<script>
+let selectedStyle = 'photorealistic';
+let selectedSize  = '1024x1024';
+let currentImageUrl = '';
+let imageHistory = [];
+
+// Style selection
+document.querySelectorAll('.style-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.style-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedStyle = btn.dataset.style;
+  });
+});
+
+// Size selection
+document.querySelectorAll('.size-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedSize = btn.dataset.size;
+  });
+});
+
+async function generateImage() {
+  const prompt = document.getElementById('img-prompt').value.trim();
+  if (!prompt) { toast('Please enter an image description', 'err'); return; }
+
+  const quality = document.getElementById('img-quality').value;
+  const count   = parseInt(document.getElementById('img-count').value);
+  const fullPrompt = `${prompt}, ${selectedStyle} style`;
+
+  document.getElementById('placeholder').style.display   = 'none';
+  document.getElementById('generated-img').style.display = 'none';
+  document.getElementById('img-actions').style.display   = 'none';
+  document.getElementById('loading-spinner').style.display = 'flex';
+  document.getElementById('gen-btn').disabled = true;
+  document.getElementById('model-label').textContent = `✦ DALL·E 3 · ${quality.toUpperCase()}`;
+
+  const msgs = [
+    'Painting your imagination...', 'Adding fine details...',
+    'Applying style...', 'Almost ready...'
+  ];
+  let mi = 0;
+  const interval = setInterval(() => {
+    document.getElementById('loading-msg').textContent = msgs[mi % msgs.length]; mi++;
+  }, 3000);
+
+  try {
+    const res = await api('/image/generate', {
+      method: 'POST',
+      body: JSON.stringify({ prompt: fullPrompt, size: selectedSize, quality, n: count })
+    });
+
+    clearInterval(interval);
+    document.getElementById('loading-spinner').style.display = 'none';
+
+    const imgUrl = res.url || res.image_url;
+    currentImageUrl = imgUrl;
+
+    const img = document.getElementById('generated-img');
+    img.src = imgUrl;
+    img.style.display = 'block';
+    document.getElementById('img-actions').style.display = 'flex';
+
+    // Add to history
+    imageHistory.unshift({ url: imgUrl, prompt: prompt.slice(0,40) });
+    updateHistory();
+    toast('Image generated successfully!');
+
+  } catch(e) {
+    clearInterval(interval);
+    document.getElementById('loading-spinner').style.display = 'none';
+    document.getElementById('placeholder').style.display = 'flex';
+    toast('Generation failed: ' + e.message, 'err');
+  }
+  document.getElementById('gen-btn').disabled = false;
+}
+
+function updateHistory() {
+  if (!imageHistory.length) return;
+  const container = document.getElementById('history-container');
+  const grid = document.getElementById('history-grid');
+  container.style.display = 'block';
+  grid.innerHTML = imageHistory.slice(0,8).map(h =>
+    `<div class="history-thumb" onclick="showHistoryImg('${h.url}')">
+      <img src="${h.url}" alt="${h.prompt}" loading="lazy"/>
+    </div>`
+  ).join('');
+}
+
+function showHistoryImg(url) {
+  currentImageUrl = url;
+  const img = document.getElementById('generated-img');
+  img.src = url; img.style.display = 'block';
+  document.getElementById('img-actions').style.display = 'flex';
+  document.getElementById('placeholder').style.display = 'none';
+}
+
+function downloadImage() {
+  if (!currentImageUrl) return;
+  const a = document.createElement('a');
+  a.href = currentImageUrl;
+  a.download = 'blogai-image.png';
+  a.target = '_blank';
+  a.click();
+  toast('Downloading image...');
+}
+
+function copyImageUrl() {
+  if (!currentImageUrl) return;
+  copyText(currentImageUrl);
+}
+
+function regenerate() {
+  generateImage();
+}
+
+function useInBlog() {
+  if (!currentImageUrl) return;
+  localStorage.setItem('blogai_insert_image', currentImageUrl);
+  window.location.href = '/generate';
+}
+</script>
+</body>
+</html>

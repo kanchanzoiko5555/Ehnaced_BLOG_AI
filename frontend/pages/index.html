@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — BlogAI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .tools-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px,1fr)); gap: 16px; margin-bottom: 24px; }
+    .tool-card {
+      border-radius: var(--radius); padding: 22px 20px; cursor: pointer;
+      transition: var(--transition); text-decoration: none; display: block;
+      border: 1px solid transparent; position: relative; overflow: hidden;
+    }
+    .tool-card::before {
+      content: ''; position: absolute; inset: 0; opacity: 0;
+      transition: opacity .2s; border-radius: inherit;
+    }
+    .tool-card:hover::before { opacity: 1; }
+    .tool-card:hover { transform: translateY(-3px); box-shadow: 0 8px 28px rgba(0,0,0,.4); }
+    .tool-card.blog   { background: linear-gradient(135deg,rgba(240,180,41,.13),rgba(240,180,41,.04)); border-color: rgba(240,180,41,.25); }
+    .tool-card.image  { background: linear-gradient(135deg,rgba(168,85,247,.13),rgba(168,85,247,.04)); border-color: rgba(168,85,247,.25); }
+    .tool-card.video  { background: linear-gradient(135deg,rgba(239,68,68,.13),rgba(239,68,68,.04));  border-color: rgba(239,68,68,.25);  }
+    .tool-card.chat   { background: linear-gradient(135deg,rgba(59,130,246,.13),rgba(59,130,246,.04)); border-color: rgba(59,130,246,.25); }
+    .tc-icon  { font-size: 2.2rem; margin-bottom: 12px; }
+    .tc-title { font-size: 1rem; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+    .tc-desc  { font-size: .78rem; color: var(--text2); line-height: 1.5; }
+    .tc-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      margin-top: 10px; padding: 3px 10px; border-radius: 20px; font-size: .7rem; font-weight: 600;
+    }
+    .tc-badge.gold   { background: rgba(240,180,41,.2); color: var(--gold); }
+    .tc-badge.purple { background: rgba(168,85,247,.2); color: var(--purple); }
+    .tc-badge.red    { background: rgba(239,68,68,.2);  color: var(--red); }
+    .tc-badge.blue   { background: rgba(59,130,246,.2); color: var(--blue); }
+  </style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-box">✦</div>
+    <span class="logo-name">BlogAI</span>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="/"                class="nav-link active"><span class="nav-icon">⊡</span>Dashboard</a>
+    <a href="/generate"        class="nav-link"><span class="nav-icon">✦</span>Generate Blog</a>
+    <a href="/image-generator" class="nav-link"><span class="nav-icon">🖼</span>AI Images</a>
+    <a href="/video-generator" class="nav-link"><span class="nav-icon">🎬</span>AI Videos</a>
+    <a href="/chat"            class="nav-link"><span class="nav-icon">💬</span>AI Chat</a>
+    <a href="/myblogs"         class="nav-link"><span class="nav-icon">☰</span>My Blogs</a>
+    <a href="/agents"          class="nav-link"><span class="nav-icon">◈</span>Agents</a>
+    <a href="/settings"        class="nav-link"><span class="nav-icon">⚙</span>Settings</a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-ava">A</div>
+    <div><div class="user-name">admin</div><div class="user-role">Author</div></div>
+    <button class="logout-btn" title="Logout">⏻</button>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="page-head">
+    <div class="page-title">Dashboard</div>
+    <div class="page-sub">Welcome to BlogAI — Your All-in-One AI Platform</div>
+  </div>
+
+  <div class="page-body">
+
+    <!-- Welcome Banner -->
+    <div class="welcome-card">
+      <div>
+        <div class="wc-title">Your AI-Powered Content Studio ✦</div>
+        <div class="wc-sub">Generate blogs · Create images · Make videos · Chat with AI models — all in one place.</div>
+      </div>
+      <a href="/generate" class="btn btn-gold btn-lg">+ New Blog</a>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-lbl">Total Blogs</div>
+        <div class="stat-val" id="s-blogs">—</div>
+        <div class="stat-sub">↑ Generated</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-lbl">Active Agents</div>
+        <div class="stat-val" id="s-agents">—</div>
+        <div class="stat-sub" style="color:var(--blue)">Specialized</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-lbl">KB Chunks</div>
+        <div class="stat-val" id="s-docs">—</div>
+        <div class="stat-sub" style="color:var(--purple)">Indexed</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-lbl">AI Tools</div>
+        <div class="stat-val">4</div>
+        <div class="stat-sub" style="color:var(--gold)">Available</div>
+      </div>
+    </div>
+
+    <!-- AI Tools Section -->
+    <div class="card-title" style="margin-bottom:14px;font-size:1rem;">🛠️ AI Tools Suite</div>
+    <div class="tools-grid">
+      <a href="/generate" class="tool-card blog">
+        <div class="tc-icon">✦</div>
+        <div class="tc-title">Blog Generator</div>
+        <div class="tc-desc">6-agent AI pipeline. SEO-optimized blogs with RAG and ChromaDB.</div>
+        <div class="tc-badge gold">✦ GPT-4o · RAG</div>
+      </a>
+      <a href="/image-generator" class="tool-card image">
+        <div class="tc-icon">🖼️</div>
+        <div class="tc-title">AI Image Generator</div>
+        <div class="tc-desc">Generate stunning images from text. Multiple styles and sizes.</div>
+        <div class="tc-badge purple">🎨 DALL·E 3 · HD</div>
+      </a>
+      <a href="/video-generator" class="tool-card video">
+        <div class="tc-icon">🎬</div>
+        <div class="tc-title">AI Video Generator</div>
+        <div class="tc-desc">Text-to-video with Sora, Runway Gen-3, and Pika 1.0.</div>
+        <div class="tc-badge red">🎬 Sora · Runway</div>
+      </a>
+      <a href="/chat" class="tool-card chat">
+        <div class="tc-icon">💬</div>
+        <div class="tc-title">AI Chat</div>
+        <div class="tc-desc">Chat with GPT-4o, Claude, Gemini. Switch models instantly.</div>
+        <div class="tc-badge blue">🤖 5 AI Models</div>
+      </a>
+    </div>
+
+    <div class="dash-grid">
+
+      <!-- Recent Blogs -->
+      <div class="card">
+        <div class="card-title">Recent Blogs</div>
+        <div class="activity-list" id="recent-list">
+          <div style="color:var(--text3);font-size:.85rem;padding:6px 0;">
+            No blogs yet.
+            <a href="/generate" style="color:var(--gold);text-decoration:none;">Generate your first blog →</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right column -->
+      <div style="display:flex;flex-direction:column;gap:16px;">
+
+        <!-- Quick Actions -->
+        <div class="card">
+          <div class="card-title">Quick Actions</div>
+          <div class="quick-grid">
+            <a href="/generate" class="quick-card">
+              <div class="qc-icon">✦</div>
+              <div class="qc-title">New Blog</div>
+              <div class="qc-desc">AI pipeline</div>
+            </a>
+            <a href="/image-generator" class="quick-card">
+              <div class="qc-icon">🖼️</div>
+              <div class="qc-title">Image</div>
+              <div class="qc-desc">DALL·E 3</div>
+            </a>
+            <a href="/video-generator" class="quick-card">
+              <div class="qc-icon">🎬</div>
+              <div class="qc-title">Video</div>
+              <div class="qc-desc">Sora / Runway</div>
+            </a>
+            <a href="/chat" class="quick-card">
+              <div class="qc-icon">💬</div>
+              <div class="qc-title">AI Chat</div>
+              <div class="qc-desc">5 models</div>
+            </a>
+          </div>
+        </div>
+
+        <!-- Agent Pipeline -->
+        <div class="card">
+          <div class="card-title">Agent Pipeline</div>
+          <div class="activity-list">
+            <div class="act-item"><div class="act-icon">🌐</div><div><div class="act-title">URL Scraper</div><div class="act-meta">Web content extraction</div></div></div>
+            <div class="act-item"><div class="act-icon">🔍</div><div><div class="act-title">Research Agent</div><div class="act-meta">RAG + ChromaDB</div></div></div>
+            <div class="act-item"><div class="act-icon">📊</div><div><div class="act-title">SEO Agent</div><div class="act-meta">Keywords & headings</div></div></div>
+            <div class="act-item"><div class="act-icon">✍️</div><div><div class="act-title">Writer Agent</div><div class="act-meta">Full blog generation</div></div></div>
+            <div class="act-item"><div class="act-icon">✅</div><div><div class="act-title">Editor Agent</div><div class="act-meta">Polish & quality</div></div></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="/js/utils.js"></script>
+<script>
+async function loadStats() {
+  try {
+    const blogs = await api('/blog/list');
+    document.getElementById('s-blogs').textContent = blogs.length;
+    if (blogs.length) {
+      const list = document.getElementById('recent-list');
+      list.innerHTML = '';
+      blogs.slice(0,5).forEach(b => {
+        list.innerHTML += `
+          <div class="act-item">
+            <div class="act-icon">📄</div>
+            <div style="flex:1;min-width:0;">
+              <div class="act-title">${b.title}</div>
+              <div class="act-meta">${fmtDate(b.created_at)} · ${b.word_count}w</div>
+            </div>
+            <span class="act-badge">${b.ai_model}</span>
+          </div>`;
+      });
+    }
+  } catch(e) {}
+  try {
+    const agents = await api('/agents/list');
+    document.getElementById('s-agents').textContent = agents.length;
+    const docs = agents.reduce((s,a)=>s+(a.documents_count||0),0);
+    document.getElementById('s-docs').textContent = docs;
+  } catch(e) {}
+}
+loadStats();
+</script>
+</body>
+</html>

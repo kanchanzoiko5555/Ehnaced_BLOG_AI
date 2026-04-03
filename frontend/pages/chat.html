@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Chat — BlogAI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .chat-layout { display: grid; grid-template-columns: 300px 1fr; gap: 20px; height: calc(100vh - 120px); }
+    @media(max-width:900px){ .chat-layout { grid-template-columns: 1fr; } }
+
+    /* Model Selector Panel */
+    .model-panel { display: flex; flex-direction: column; gap: 14px; }
+    .model-card {
+      border: 1px solid var(--border2); border-radius: var(--radius-sm);
+      padding: 12px 14px; cursor: pointer; transition: var(--transition);
+    }
+    .model-card:hover { border-color: var(--gold); background: var(--gold-bg); }
+    .model-card.active { border-color: var(--gold); background: var(--gold-bg); box-shadow: 0 0 0 1px var(--gold-border); }
+    .model-card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .model-icon { font-size: 1.4rem; }
+    .model-name { font-weight: 700; font-size: 0.9rem; color: var(--text); }
+    .model-provider { font-size: 0.72rem; color: var(--text3); }
+    .model-desc { font-size: 0.78rem; color: var(--text2); line-height: 1.5; }
+    .model-badges { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
+    .badge {
+      padding: 2px 8px; border-radius: 20px; font-size: 0.68rem; font-weight: 600;
+      background: var(--surface3); color: var(--text2);
+    }
+    .badge.fast  { background: rgba(34,197,94,.15); color: var(--green); }
+    .badge.smart { background: rgba(59,130,246,.15); color: var(--blue); }
+    .badge.cheap { background: rgba(240,180,41,.15); color: var(--gold); }
+    .badge.vision{ background: rgba(168,85,247,.15); color: var(--purple); }
+
+    /* Chat Window */
+    .chat-window {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); display: flex; flex-direction: column;
+      overflow: hidden;
+    }
+    .chat-header {
+      padding: 14px 20px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 12px; flex-shrink: 0;
+    }
+    .chat-header-model { font-weight: 700; font-size: 1rem; }
+    .chat-header-sub { font-size: 0.78rem; color: var(--text2); }
+    .chat-status {
+      margin-left: auto; display: flex; align-items: center; gap: 6px;
+      font-size: 0.78rem; color: var(--green);
+    }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.4;} }
+
+    .chat-messages {
+      flex: 1; overflow-y: auto; padding: 20px;
+      display: flex; flex-direction: column; gap: 16px;
+      scroll-behavior: smooth;
+    }
+    .chat-messages::-webkit-scrollbar { width: 4px; }
+    .chat-messages::-webkit-scrollbar-track { background: transparent; }
+    .chat-messages::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+    .msg { display: flex; gap: 10px; max-width: 85%; animation: fadeUp .2s ease; }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+    .msg.user { margin-left: auto; flex-direction: row-reverse; }
+    .msg-avatar {
+      width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: .85rem; font-weight: 700;
+    }
+    .msg.user .msg-avatar { background: var(--gold-bg); border: 1.5px solid var(--gold-border); color: var(--gold); }
+    .msg.ai   .msg-avatar { background: var(--surface2); border: 1.5px solid var(--border2); font-size: 1rem; }
+    .msg-bubble {
+      padding: 12px 16px; border-radius: 14px; font-size: 0.88rem; line-height: 1.6;
+    }
+    .msg.user .msg-bubble {
+      background: var(--gold-bg); border: 1px solid var(--gold-border);
+      color: var(--text); border-top-right-radius: 4px;
+    }
+    .msg.ai .msg-bubble {
+      background: var(--surface2); border: 1px solid var(--border);
+      color: var(--text); border-top-left-radius: 4px;
+    }
+    .msg-bubble code {
+      background: var(--surface3); padding: 2px 6px; border-radius: 4px;
+      font-size: .82rem; font-family: monospace;
+    }
+    .msg-bubble pre {
+      background: #1a1a2e; padding: 12px; border-radius: 8px; overflow-x: auto;
+      margin: 8px 0; font-size: .8rem;
+    }
+    .msg-time { font-size: .68rem; color: var(--text3); margin-top: 4px; text-align: right; }
+    .msg.ai .msg-time { text-align: left; }
+
+    .typing-indicator { display: flex; gap: 4px; align-items: center; padding: 4px 0; }
+    .typing-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text3); animation: bounce .8s infinite; }
+    .typing-dot:nth-child(2) { animation-delay: .15s; }
+    .typing-dot:nth-child(3) { animation-delay: .30s; }
+    @keyframes bounce { 0%,80%,100%{transform:scale(1);} 40%{transform:scale(1.4);} }
+
+    /* Input area */
+    .chat-input-area {
+      padding: 14px 16px; border-top: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 10px; flex-shrink: 0;
+    }
+    .quick-prompts {
+      display: flex; gap: 6px; flex-wrap: wrap;
+    }
+    .qp-btn {
+      padding: 5px 12px; border-radius: 20px;
+      border: 1px solid var(--border2); background: var(--surface2);
+      color: var(--text2); font-size: .75rem; cursor: pointer;
+      transition: var(--transition); white-space: nowrap;
+    }
+    .qp-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+    .input-row { display: flex; gap: 10px; align-items: flex-end; }
+    #chat-input {
+      flex: 1; background: var(--surface2); border: 1px solid var(--border2);
+      border-radius: var(--radius-sm); color: var(--text); font-size: 0.9rem;
+      padding: 10px 14px; outline: none; resize: none; font-family: inherit;
+      min-height: 44px; max-height: 160px; transition: var(--transition);
+      line-height: 1.5;
+    }
+    #chat-input:focus { border-color: var(--gold); }
+
+    .send-btn {
+      width: 44px; height: 44px; border-radius: var(--radius-sm);
+      background: var(--gold); border: none; cursor: pointer;
+      font-size: 1rem; transition: var(--transition); flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .send-btn:hover { background: var(--gold-light); transform: scale(1.04); }
+    .send-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .chat-footer-info {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: .72rem; color: var(--text3);
+    }
+    .token-count { color: var(--text3); }
+
+    .system-prompt-area { display: flex; flex-direction: column; gap: 8px; }
+    .sys-input {
+      width: 100%; background: var(--surface2); border: 1px solid var(--border2);
+      border-radius: var(--radius-sm); color: var(--text); font-size: .82rem;
+      padding: 8px 12px; outline: none; resize: none; font-family: inherit;
+      min-height: 60px; transition: var(--transition);
+    }
+    .sys-input:focus { border-color: var(--blue); }
+
+    .param-row { display: flex; align-items: center; justify-content: space-between; font-size: .82rem; }
+    .param-label { color: var(--text2); }
+    .param-val { color: var(--gold); font-weight: 600; min-width: 36px; text-align:right; }
+    input[type=range] {
+      -webkit-appearance: none; width: 120px; height: 4px;
+      background: var(--border2); border-radius: 4px; outline: none;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%;
+      background: var(--gold); cursor: pointer;
+    }
+
+    .welcome-msg {
+      text-align: center; padding: 40px 20px; color: var(--text2);
+    }
+    .welcome-msg .wm-icon { font-size: 3rem; margin-bottom: 12px; }
+    .welcome-msg .wm-title { font-size: 1.1rem; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+    .welcome-msg .wm-sub { font-size: .85rem; }
+  </style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-box">✦</div>
+    <span class="logo-name">BlogAI</span>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="/"                class="nav-link"><span class="nav-icon">⊡</span>Dashboard</a>
+    <a href="/generate"        class="nav-link"><span class="nav-icon">✦</span>Generate Blog</a>
+    <a href="/image-generator" class="nav-link"><span class="nav-icon">🖼</span>AI Images</a>
+    <a href="/video-generator" class="nav-link"><span class="nav-icon">🎬</span>AI Videos</a>
+    <a href="/chat"            class="nav-link active"><span class="nav-icon">💬</span>AI Chat</a>
+    <a href="/myblogs"         class="nav-link"><span class="nav-icon">☰</span>My Blogs</a>
+    <a href="/agents"          class="nav-link"><span class="nav-icon">◈</span>Agents</a>
+    <a href="/settings"        class="nav-link"><span class="nav-icon">⚙</span>Settings</a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-ava">A</div>
+    <div><div class="user-name">admin</div><div class="user-role">Author</div></div>
+    <button class="logout-btn" title="Logout">⏻</button>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="page-head">
+    <div class="page-title">AI Chat</div>
+    <div class="page-sub">Chat with multiple AI models — Select your model and start talking</div>
+  </div>
+
+  <div class="page-body" style="padding-bottom:0;">
+    <div class="chat-layout">
+
+      <!-- Left: Model Selector + Settings -->
+      <div class="model-panel" style="overflow-y:auto; padding-bottom:20px;">
+
+        <div class="card" style="padding:16px;">
+          <div class="card-title" style="margin-bottom:12px;">Choose AI Model</div>
+          <div style="display:flex; flex-direction:column; gap:8px;" id="model-list">
+
+            <div class="model-card active" data-model="gpt-4o" data-icon="🤖" data-name="GPT-4o">
+              <div class="model-card-header">
+                <div class="model-icon">🤖</div>
+                <div>
+                  <div class="model-name">GPT-4o</div>
+                  <div class="model-provider">OpenAI</div>
+                </div>
+              </div>
+              <div class="model-desc">Most capable model. Great for complex reasoning, coding, analysis.</div>
+              <div class="model-badges">
+                <span class="badge smart">Smart</span>
+                <span class="badge vision">Vision</span>
+              </div>
+            </div>
+
+            <div class="model-card" data-model="gpt-4o-mini" data-icon="⚡" data-name="GPT-4o Mini">
+              <div class="model-card-header">
+                <div class="model-icon">⚡</div>
+                <div>
+                  <div class="model-name">GPT-4o Mini</div>
+                  <div class="model-provider">OpenAI</div>
+                </div>
+              </div>
+              <div class="model-desc">Fast and affordable. Perfect for everyday tasks and quick answers.</div>
+              <div class="model-badges">
+                <span class="badge fast">Fast</span>
+                <span class="badge cheap">Cheap</span>
+              </div>
+            </div>
+
+            <div class="model-card" data-model="gpt-4-turbo" data-icon="🧠" data-name="GPT-4 Turbo">
+              <div class="model-card-header">
+                <div class="model-icon">🧠</div>
+                <div>
+                  <div class="model-name">GPT-4 Turbo</div>
+                  <div class="model-provider">OpenAI</div>
+                </div>
+              </div>
+              <div class="model-desc">High intelligence with 128K context window. Great for long documents.</div>
+              <div class="model-badges">
+                <span class="badge smart">Smart</span>
+              </div>
+            </div>
+
+            <div class="model-card" data-model="claude-3-5-sonnet" data-icon="✦" data-name="Claude 3.5 Sonnet">
+              <div class="model-card-header">
+                <div class="model-icon">✦</div>
+                <div>
+                  <div class="model-name">Claude 3.5 Sonnet</div>
+                  <div class="model-provider">Anthropic</div>
+                </div>
+              </div>
+              <div class="model-desc">Excellent at writing, analysis, and nuanced understanding.</div>
+              <div class="model-badges">
+                <span class="badge smart">Smart</span>
+                <span class="badge fast">Fast</span>
+              </div>
+            </div>
+
+            <div class="model-card" data-model="gemini-pro" data-icon="💎" data-name="Gemini Pro">
+              <div class="model-card-header">
+                <div class="model-icon">💎</div>
+                <div>
+                  <div class="model-name">Gemini 1.5 Pro</div>
+                  <div class="model-provider">Google</div>
+                </div>
+              </div>
+              <div class="model-desc">Multimodal AI with massive 1M token context. Great for research.</div>
+              <div class="model-badges">
+                <span class="badge vision">Vision</span>
+                <span class="badge smart">Smart</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- System Prompt -->
+        <div class="card" style="padding:16px;">
+          <div class="card-title" style="margin-bottom:10px;">System Prompt</div>
+          <textarea class="sys-input" id="system-prompt" placeholder="You are a helpful AI assistant specialized in blog writing and content creation..."></textarea>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+            <button class="qp-btn" onclick="setSystemPrompt('blog')">✦ Blog Writer</button>
+            <button class="qp-btn" onclick="setSystemPrompt('seo')">📊 SEO Expert</button>
+            <button class="qp-btn" onclick="setSystemPrompt('code')">💻 Developer</button>
+            <button class="qp-btn" onclick="setSystemPrompt('default')">🤖 Default</button>
+          </div>
+        </div>
+
+        <!-- Parameters -->
+        <div class="card" style="padding:16px;">
+          <div class="card-title" style="margin-bottom:12px;">Parameters</div>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div>
+              <div class="param-row">
+                <span class="param-label">Temperature</span>
+                <span class="param-val" id="temp-val">0.7</span>
+              </div>
+              <input type="range" min="0" max="2" step="0.1" value="0.7" id="temp-slider"
+                oninput="document.getElementById('temp-val').textContent=parseFloat(this.value).toFixed(1)" />
+              <div style="font-size:.7rem;color:var(--text3);margin-top:3px;">Low = focused · High = creative</div>
+            </div>
+            <div>
+              <div class="param-row">
+                <span class="param-label">Max Tokens</span>
+                <span class="param-val" id="tokens-val">2000</span>
+              </div>
+              <input type="range" min="256" max="4096" step="256" value="2000" id="tokens-slider"
+                oninput="document.getElementById('tokens-val').textContent=this.value" />
+            </div>
+          </div>
+        </div>
+
+        <button class="btn" style="background:var(--surface2);border:1px solid var(--border2);color:var(--text2);padding:10px;border-radius:var(--radius-sm);cursor:pointer;font-size:.85rem;transition:var(--transition);"
+          onmouseover="this.style.borderColor='var(--red)';this.style.color='var(--red)'"
+          onmouseout="this.style.borderColor='var(--border2)';this.style.color='var(--text2)'"
+          onclick="clearChat()">🗑️ Clear Conversation</button>
+
+      </div>
+
+      <!-- Right: Chat Window -->
+      <div class="chat-window">
+        <div class="chat-header">
+          <div class="model-icon" id="active-model-icon" style="font-size:1.3rem;">🤖</div>
+          <div>
+            <div class="chat-header-model" id="active-model-name">GPT-4o</div>
+            <div class="chat-header-sub">OpenAI · Ready to chat</div>
+          </div>
+          <div class="chat-status">
+            <div class="status-dot"></div>
+            Online
+          </div>
+        </div>
+
+        <div class="chat-messages" id="chat-messages">
+          <div class="welcome-msg" id="welcome-msg">
+            <div class="wm-icon">💬</div>
+            <div class="wm-title">Start a conversation</div>
+            <div class="wm-sub">Ask anything — write blogs, debug code, get ideas, research topics</div>
+          </div>
+        </div>
+
+        <div class="chat-input-area">
+          <div class="quick-prompts">
+            <button class="qp-btn" onclick="sendQuick('Write a blog post intro about AI trends in 2026')">✦ Blog Intro</button>
+            <button class="qp-btn" onclick="sendQuick('Give me 10 SEO keywords for a tech blog')">📊 SEO Keywords</button>
+            <button class="qp-btn" onclick="sendQuick('Explain RAG (Retrieval Augmented Generation) simply')">🧠 Explain RAG</button>
+            <button class="qp-btn" onclick="sendQuick('Write a compelling meta description for a blog about AI tools')">📝 Meta Desc</button>
+            <button class="qp-btn" onclick="sendQuick('What are the top AI image generation tools in 2026?')">🖼️ AI Tools</button>
+          </div>
+
+          <div class="input-row">
+            <textarea id="chat-input" placeholder="Message GPT-4o... (Enter to send, Shift+Enter for new line)"
+              rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+            <button class="send-btn" id="send-btn" onclick="sendMessage()" title="Send">➤</button>
+          </div>
+
+          <div class="chat-footer-info">
+            <span class="token-count" id="token-info">0 messages in conversation</span>
+            <span>Shift+Enter = new line</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<script src="/js/utils.js"></script>
+<script>
+let selectedModel = 'gpt-4o';
+let messages = [];
+
+const systemPrompts = {
+  blog:    'You are an expert blog writer and content strategist. Help users create engaging, SEO-optimized blog content. Suggest titles, outlines, introductions, and full posts when asked.',
+  seo:     'You are an SEO expert. Help users optimize their content for search engines. Provide keyword suggestions, meta descriptions, title optimizations, and content structure advice.',
+  code:    'You are an expert software developer. Help users with coding questions, debugging, architecture decisions, and technical explanations. Provide clean, well-commented code examples.',
+  default: 'You are a helpful, knowledgeable AI assistant. Answer questions clearly and accurately.'
+};
+
+function setSystemPrompt(type) {
+  document.getElementById('system-prompt').value = systemPrompts[type];
+  toast('System prompt updated!');
+}
+
+// Model selection
+document.querySelectorAll('#model-list .model-card').forEach(card => {
+  card.addEventListener('click', () => {
+    document.querySelectorAll('#model-list .model-card').forEach(c => c.classList.remove('active'));
+    card.classList.add('active');
+    selectedModel = card.dataset.model;
+    document.getElementById('active-model-name').textContent = card.dataset.name;
+    document.getElementById('active-model-icon').textContent = card.dataset.icon;
+    document.getElementById('chat-input').placeholder = `Message ${card.dataset.name}... (Enter to send)`;
+    toast(`Switched to ${card.dataset.name}`);
+  });
+});
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 160) + 'px';
+}
+
+function addMessage(role, content) {
+  const welcome = document.getElementById('welcome-msg');
+  if (welcome) welcome.remove();
+
+  const container = document.getElementById('chat-messages');
+  const now = new Date().toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit' });
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  const icon = role === 'user' ? 'A' : document.getElementById('active-model-icon').textContent;
+  const formattedContent = content
+    .replace(/```(\w+)?\n?([\s\S]*?)```/g, '<pre><code>$2</code></pre>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n/g, '<br>');
+
+  div.innerHTML = `
+    <div class="msg-avatar">${icon}</div>
+    <div>
+      <div class="msg-bubble">${formattedContent}</div>
+      <div class="msg-time">${now}</div>
+    </div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  updateTokenInfo();
+  return div;
+}
+
+function addTypingIndicator() {
+  const container = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'msg ai'; div.id = 'typing-indicator';
+  const icon = document.getElementById('active-model-icon').textContent;
+  div.innerHTML = `
+    <div class="msg-avatar">${icon}</div>
+    <div class="msg-bubble">
+      <div class="typing-indicator">
+        <div class="typing-dot"></div>
+        <div class="typing-dot"></div>
+        <div class="typing-dot"></div>
+      </div>
+    </div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return div;
+}
+
+function updateTokenInfo() {
+  document.getElementById('token-info').textContent = `${messages.length} messages in conversation`;
+}
+
+async function sendMessage() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+
+  input.value = '';
+  input.style.height = 'auto';
+  document.getElementById('send-btn').disabled = true;
+
+  addMessage('user', text);
+  messages.push({ role: 'user', content: text });
+
+  const typingDiv = addTypingIndicator();
+  const sysPrompt = document.getElementById('system-prompt').value || systemPrompts.default;
+  const temperature = parseFloat(document.getElementById('temp-slider').value);
+  const maxTokens   = parseInt(document.getElementById('tokens-slider').value);
+
+  try {
+    const res = await api('/chat/message', {
+      method: 'POST',
+      body: JSON.stringify({
+        model: selectedModel,
+        messages: messages,
+        system_prompt: sysPrompt,
+        temperature,
+        max_tokens: maxTokens
+      })
+    });
+    typingDiv.remove();
+    const reply = res.content || res.message || res.choices?.[0]?.message?.content || 'No response';
+    addMessage('ai', reply);
+    messages.push({ role: 'assistant', content: reply });
+  } catch(e) {
+    typingDiv.remove();
+    addMessage('ai', '⚠️ Error: ' + e.message + '\n\nPlease check your API key in Settings.');
+  }
+  document.getElementById('send-btn').disabled = false;
+  document.getElementById('chat-input').focus();
+}
+
+function sendQuick(text) {
+  document.getElementById('chat-input').value = text;
+  sendMessage();
+}
+
+function clearChat() {
+  messages = [];
+  const container = document.getElementById('chat-messages');
+  container.innerHTML = `
+    <div class="welcome-msg" id="welcome-msg">
+      <div class="wm-icon">💬</div>
+      <div class="wm-title">Conversation cleared</div>
+      <div class="wm-sub">Start a fresh conversation with ${document.getElementById('active-model-name').textContent}</div>
+    </div>`;
+  updateTokenInfo();
+  toast('Chat cleared');
+}
+</script>
+</body>
+</html>

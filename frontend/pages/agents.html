@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agents — BlogAI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-box">✦</div>
+    <span class="logo-name">BlogAI</span>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="/"    class="nav-link"><span class="nav-icon">⊡</span>Dashboard</a>
+    <a href="/generate" class="nav-link"><span class="nav-icon">✦</span>Generate</a>
+    <a href="/myblogs"  class="nav-link"><span class="nav-icon">☰</span>My Blogs</a>
+    <a href="/agents"   class="nav-link active"><span class="nav-icon">◈</span>Agents</a>
+    <a href="/settings" class="nav-link"><span class="nav-icon">⚙</span>Settings</a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-ava">A</div>
+    <div><div class="user-name">admin</div><div class="user-role">Author</div></div>
+    <button class="logout-btn">⏻</button>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="page-head">
+    <div class="page-title">Agents</div>
+    <div class="page-sub">Create specialized AI agents with URL-based knowledge bases</div>
+  </div>
+  <div class="page-body">
+    <div class="agents-layout">
+
+      <!-- Left: agent list -->
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+          <div style="font-weight:700;font-size:.93rem;">Your Agents</div>
+          <button class="btn btn-gold btn-sm" onclick="openModal('create-modal')">+ New Agent</button>
+        </div>
+        <div id="agent-list">
+          <div style="color:var(--text3);font-size:.85rem;text-align:center;padding:40px 0;">
+            No agents yet.<br/>
+            <a onclick="openModal('create-modal')" style="color:var(--gold);cursor:pointer;">Create your first agent →</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: info panel -->
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div class="card">
+          <div class="card-title">How Agents Work</div>
+          <div style="font-size:.83rem;color:var(--text3);line-height:1.7;">
+            <p>Each agent has a <strong style="color:var(--text2)">specialized role</strong> and its own <strong style="color:var(--text2)">ChromaDB vector collection</strong> built from URLs you provide.</p>
+            <p style="margin-top:8px;">When generating a blog, the <strong style="color:var(--text2)">Research Agent</strong> queries the collection using semantic similarity search to retrieve the most relevant content chunks.</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">RAG Flow</div>
+          <div style="display:flex;flex-direction:column;gap:8px;font-size:.82rem;color:var(--text3);">
+            <div style="display:flex;gap:8px;">
+              <span>1️⃣</span><span>URL scraped → text extracted</span>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <span>2️⃣</span><span>Text chunked (1000 words, 200 overlap)</span>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <span>3️⃣</span><span>Embedded → <strong style="color:var(--text2)">text-embedding-3-small</strong></span>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <span>4️⃣</span><span>Stored in <strong style="color:var(--text2)">ChromaDB</strong> (cosine)</span>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <span>5️⃣</span><span>Top-K retrieved at generation time</span>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Agent Types</div>
+          <div style="display:flex;flex-direction:column;gap:7px;font-size:.83rem;color:var(--text3);">
+            <div>🔍 <strong style="color:var(--text2)">Research</strong> — fact gathering</div>
+            <div>📊 <strong style="color:var(--text2)">SEO</strong> — keyword optimization</div>
+            <div>✍️ <strong style="color:var(--text2)">Writer</strong> — content generation</div>
+            <div>✅ <strong style="color:var(--text2)">Editor</strong> — polish & refine</div>
+            <div>🔎 <strong style="color:var(--text2)">Fact Checker</strong> — accuracy</div>
+            <div>🌐 <strong style="color:var(--text2)">URL Scraper</strong> — live web context</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<!-- ── Create Agent Modal ─────────────────────────────── -->
+<div class="overlay" id="create-modal">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-head">
+      <span class="modal-title">Create New Agent</span>
+      <button class="modal-x" onclick="closeModal('create-modal')">×</button>
+    </div>
+    <div class="modal-body">
+
+      <div class="form-group">
+        <label class="label">Agent Name <span class="req">*</span></label>
+        <input type="text" class="input" id="a-name" placeholder="e.g. Healthcare Research Agent" />
+      </div>
+
+      <div class="form-group">
+        <label class="label">Agent Type</label>
+        <div class="type-grid" id="type-grid">
+          <div class="type-card sel" data-t="research">
+            <div class="tc-icon">🔍</div>
+            <div class="tc-name">Research</div>
+            <div class="tc-desc">Fact gathering</div>
+          </div>
+          <div class="type-card" data-t="seo">
+            <div class="tc-icon">📊</div>
+            <div class="tc-name">SEO</div>
+            <div class="tc-desc">Optimization</div>
+          </div>
+          <div class="type-card" data-t="writer">
+            <div class="tc-icon">✍️</div>
+            <div class="tc-name">Writer</div>
+            <div class="tc-desc">Content gen</div>
+          </div>
+          <div class="type-card" data-t="editor">
+            <div class="tc-icon">✅</div>
+            <div class="tc-name">Editor</div>
+            <div class="tc-desc">Polish</div>
+          </div>
+          <div class="type-card" data-t="fact_checker">
+            <div class="tc-icon">🔎</div>
+            <div class="tc-name">Fact Checker</div>
+            <div class="tc-desc">Accuracy</div>
+          </div>
+          <div class="type-card" data-t="url_scraper">
+            <div class="tc-icon">🌐</div>
+            <div class="tc-name">URL Scraper</div>
+            <div class="tc-desc">Web context</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="label">Description</label>
+        <input type="text" class="input" id="a-desc" placeholder="What is this agent specialized in?" />
+      </div>
+
+      <div class="form-group">
+        <label class="label">URL Sources <span class="opt">(builds the knowledge base)</span></label>
+        <div style="display:flex;gap:7px;margin-bottom:7px;">
+          <input type="url" class="input" id="url-in" placeholder="https://example.com/article" />
+          <button class="btn btn-ghost btn-sm" onclick="addUrl()" style="flex-shrink:0;">Add</button>
+        </div>
+        <div class="url-list-box" id="url-list"></div>
+      </div>
+
+      <div class="form-group">
+        <label class="label">Custom System Prompt <span class="opt">(optional)</span></label>
+        <textarea class="textarea" id="a-prompt" placeholder="Optionally customize how this agent behaves…" rows="2"></textarea>
+      </div>
+
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal('create-modal')">Cancel</button>
+      <button class="btn btn-gold" id="create-btn" onclick="createAgent()">Create Agent</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Test Modal ──────────────────────────────────────── -->
+<div class="overlay" id="test-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <span class="modal-title">Test Agent Retrieval</span>
+      <button class="modal-x" onclick="closeModal('test-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="label">Test Query</label>
+        <input type="text" class="input" id="test-q" placeholder="What is this knowledge base about?" />
+      </div>
+      <div id="test-out" style="display:none;margin-top:12px;">
+        <label class="label">Retrieved Context</label>
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;font-size:.82rem;color:var(--text3);max-height:280px;overflow-y:auto;line-height:1.6;white-space:pre-wrap;" id="test-ctx"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal('test-modal')">Close</button>
+      <button class="btn btn-gold" id="test-run-btn">Run Test</button>
+    </div>
+  </div>
+</div>
+
+<script src="/js/utils.js"></script>
+<script>
+let selType   = 'research';
+let urlList   = [];
+let testAId   = null;
+
+// Type grid
+document.getElementById('type-grid').addEventListener('click', e => {
+  const c = e.target.closest('.type-card');
+  if (!c) return;
+  document.querySelectorAll('.type-card').forEach(x => x.classList.remove('sel'));
+  c.classList.add('sel');
+  selType = c.dataset.t;
+});
+
+// URL input
+document.getElementById('url-in').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addUrl();
+});
+
+function addUrl() {
+  const v = document.getElementById('url-in').value.trim();
+  if (!v.startsWith('http')) { toast('Enter a valid URL starting with http', 'err'); return; }
+  if (!urlList.includes(v)) { urlList.push(v); renderUrls(); }
+  document.getElementById('url-in').value = '';
+}
+function removeUrl(u) {
+  urlList = urlList.filter(x => x !== u); renderUrls();
+}
+function renderUrls() {
+  document.getElementById('url-list').innerHTML = urlList
+    .map(u => `<div class="url-row">
+      <span>🔗</span>
+      <span class="url-row-text">${u}</span>
+      <button class="url-rm" onclick="removeUrl('${u}')">×</button>
+    </div>`).join('');
+}
+
+async function createAgent() {
+  const name = document.getElementById('a-name').value.trim();
+  if (!name) { toast('Agent name is required', 'err'); return; }
+
+  const btn = document.getElementById('create-btn');
+  btn.disabled = true; btn.textContent = 'Creating…';
+
+  try {
+    await api('/agents/create', {
+      method: 'POST',
+      body: JSON.stringify({
+        name, agent_type: selType,
+        description: document.getElementById('a-desc').value.trim() || `${name} agent`,
+        url_sources: urlList,
+        system_prompt: document.getElementById('a-prompt').value.trim() || null
+      })
+    });
+    closeModal('create-modal');
+    resetForm();
+    loadAgents();
+    toast(`Agent "${name}" created!`);
+  } catch(e) {
+    toast('Failed: ' + e.message, 'err');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Create Agent';
+  }
+}
+
+function resetForm() {
+  document.getElementById('a-name').value    = '';
+  document.getElementById('a-desc').value    = '';
+  document.getElementById('a-prompt').value  = '';
+  urlList = []; renderUrls();
+  document.querySelectorAll('.type-card').forEach(c => c.classList.remove('sel'));
+  document.querySelector('.type-card[data-t="research"]').classList.add('sel');
+  selType = 'research';
+}
+
+async function loadAgents() {
+  try {
+    const agents = await api('/agents/list');
+    renderAgents(agents);
+  } catch(e) {}
+}
+
+function renderAgents(agents) {
+  const el = document.getElementById('agent-list');
+  if (!agents.length) {
+    el.innerHTML = `<div style="color:var(--text3);font-size:.85rem;text-align:center;padding:40px 0;">
+      No agents yet.<br/>
+      <a onclick="openModal('create-modal')" style="color:var(--gold);cursor:pointer;">Create your first agent →</a>
+    </div>`;
+    return;
+  }
+  el.innerHTML = agents.map(a => `
+    <div class="agent-card">
+      <div class="ac-head">
+        <div>
+          <div class="ac-name">${a.name}</div>
+          <div style="font-size:.75rem;color:var(--text3);margin-top:2px;">${fmtDate(a.created_at)}</div>
+        </div>
+        <span class="ac-type-badge">${a.agent_type}</span>
+      </div>
+      <div class="ac-desc">${a.description}</div>
+      ${a.url_sources.length ? `<div class="ac-urls">
+        ${a.url_sources.slice(0,3).map(u=>`<span class="url-chip" title="${u}">${u}</span>`).join('')}
+        ${a.url_sources.length>3?`<span class="url-chip">+${a.url_sources.length-3} more</span>`:''}
+      </div>` : ''}
+      <div class="ac-stats">
+        <span>📄 <strong>${a.documents_count}</strong> chunks</span>
+        <span>🔗 <strong>${a.url_sources.length}</strong> URLs</span>
+        <span class="badge-active">● Active</span>
+      </div>
+      <div class="ac-foot">
+        <button class="btn btn-ghost btn-sm" onclick="testAgent('${a.id}')">⚡ Test</button>
+        <button class="btn btn-ghost btn-sm" onclick="addUrlsToAgent('${a.id}')">+ URL</button>
+        <button class="btn btn-danger btn-sm" onclick="delAgent('${a.id}','${a.name.replace(/'/g,'')}')">🗑 Delete</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function testAgent(id) {
+  testAId = id;
+  document.getElementById('test-q').value   = '';
+  document.getElementById('test-out').style.display = 'none';
+  openModal('test-modal');
+  document.getElementById('test-run-btn').onclick = async () => {
+    const q = document.getElementById('test-q').value.trim();
+    if (!q) return;
+    try {
+      const r = await api(`/agents/${id}/test?query=${encodeURIComponent(q)}`);
+      document.getElementById('test-ctx').textContent   = r.retrieved_context || 'No context found';
+      document.getElementById('test-out').style.display = 'block';
+    } catch(e) { toast('Test failed: ' + e.message, 'err'); }
+  };
+}
+
+async function addUrlsToAgent(id) {
+  const u = prompt('Enter URL to add:');
+  if (!u || !u.startsWith('http')) return;
+  try {
+    await api(`/agents/${id}/add-urls`, {
+      method: 'POST',
+      body: JSON.stringify({ urls: [u] })
+    });
+    toast('URL added and indexed!');
+    loadAgents();
+  } catch(e) { toast('Failed: ' + e.message, 'err'); }
+}
+
+async function delAgent(id, name) {
+  if (!confirm(`Delete agent "${name}"?`)) return;
+  try {
+    await api(`/agents/${id}`, { method: 'DELETE' });
+    toast(`Agent deleted`);
+    loadAgents();
+  } catch(e) { toast('Failed', 'err'); }
+}
+
+loadAgents();
+</script>
+</body>
+</html>

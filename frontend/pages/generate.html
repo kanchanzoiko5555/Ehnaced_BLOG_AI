@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Generate Blog — BlogAI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+
+<!-- ── SIDEBAR ────────────────────────────────────────── -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-box">✦</div>
+    <span class="logo-name">BlogAI</span>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="/"    class="nav-link"><span class="nav-icon">⊡</span>Dashboard</a>
+    <a href="/generate" class="nav-link active"><span class="nav-icon">✦</span>Generate</a>
+    <a href="/myblogs"  class="nav-link"><span class="nav-icon">☰</span>My Blogs</a>
+    <a href="/agents"   class="nav-link"><span class="nav-icon">◈</span>Agents</a>
+    <a href="/settings" class="nav-link"><span class="nav-icon">⚙</span>Settings</a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-ava">A</div>
+    <div><div class="user-name">admin</div><div class="user-role">Author</div></div>
+    <button class="logout-btn">⏻</button>
+  </div>
+</aside>
+
+<!-- ── MAIN ───────────────────────────────────────────── -->
+<main class="main">
+  <div class="page-head">
+    <div class="page-title">Generate Blog</div>
+    <div class="page-sub">Craft compelling content with AI</div>
+  </div>
+
+  <div class="page-body">
+    <div class="gen-layout">
+
+      <!-- ═══════════════════════════════════════════════
+           LEFT — Settings Panel (matches screenshot exactly)
+      ══════════════════════════════════════════════════ -->
+      <div class="settings-panel">
+        <div class="settings-head">Blog Settings</div>
+
+        <div class="settings-scroll">
+
+          <!-- AI Model selector — matches screenshot with 5 model cards -->
+          <div class="form-group">
+            <label class="label">AI Model</label>
+            <div class="model-grid" id="model-grid">
+              <div class="model-card selected" data-model="gpt-4o">
+                <span class="model-provider prov-openai">OpenAI</span>
+                <span class="model-name">GPT-4o</span>
+                <span class="model-desc">Fast · Medium cost</span>
+              </div>
+              <div class="model-card" data-model="gpt-4">
+                <span class="model-provider prov-openai">OpenAI</span>
+                <span class="model-name">GPT-4</span>
+                <span class="model-desc">Best · High cost</span>
+              </div>
+              <div class="model-card" data-model="gpt-3.5-turbo">
+                <span class="model-provider prov-openai">OpenAI</span>
+                <span class="model-name">GPT-3.5</span>
+                <span class="model-desc">Fastest · Low cost</span>
+              </div>
+              <div class="model-card" data-model="gpt-4o-mini">
+                <span class="model-provider prov-openai">OpenAI</span>
+                <span class="model-name">GPT-4o Mini</span>
+                <span class="model-desc">Balanced · Low cost</span>
+              </div>
+            </div>
+          </div>
+
+          <hr class="divider" />
+
+          <!-- Blog Topic -->
+          <div class="form-group">
+            <label class="label">Blog Topic <span class="req">*</span></label>
+            <textarea
+              id="topic"
+              class="textarea"
+              placeholder="e.g. The future of AI in healthcare — how machine learning is revolutionizing patient diagnosis and treatment..."
+              rows="3"
+            ></textarea>
+          </div>
+
+          <!-- Keywords tag input -->
+          <div class="form-group">
+            <label class="label">Keywords <span class="opt">(optional, comma-separated)</span></label>
+            <div class="tags-wrap" id="tags-wrap">
+              <input
+                type="text"
+                class="tag-in"
+                id="tag-in"
+                placeholder="AI, healthcare, machine learning, diagnosis"
+              />
+            </div>
+          </div>
+
+          <!-- Language & Tone in a row -->
+          <div class="form-row form-group">
+            <div>
+              <label class="label">Language</label>
+              <select class="select" id="lang">
+                <option value="en">🇬🇧 English</option>
+                <option value="es">🇪🇸 Spanish</option>
+                <option value="fr">🇫🇷 French</option>
+                <option value="de">🇩🇪 German</option>
+                <option value="hi">🇮🇳 Hindi</option>
+                <option value="pt">🇧🇷 Portuguese</option>
+                <option value="ja">🇯🇵 Japanese</option>
+                <option value="zh">🇨🇳 Chinese</option>
+              </select>
+            </div>
+            <div>
+              <label class="label">Tone</label>
+              <select class="select" id="tone">
+                <option value="professional">Professional</option>
+                <option value="casual">Casual</option>
+                <option value="academic">Academic</option>
+                <option value="creative">Creative</option>
+                <option value="persuasive">Persuasive</option>
+                <option value="informative">Informative</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Target Length slider — matches screenshot -->
+          <div class="form-group">
+            <label class="label">Target Length</label>
+            <div class="range-head">
+              <span id="len-val" class="range-val">1000</span>
+              <span class="range-unit">words</span>
+            </div>
+            <input type="range" id="len-slider" min="500" max="3000" step="100" value="1000" />
+            <div class="range-ends"><span>500</span><span>3000</span></div>
+          </div>
+
+          <!-- URL Sources -->
+          <div class="form-group">
+            <label class="label">URL Sources <span class="opt">(optional — one per line)</span></label>
+            <textarea
+              id="urls"
+              class="textarea"
+              placeholder="https://example.com/article&#10;https://another-site.com/page"
+              rows="3"
+              style="font-size:.82rem;"
+            ></textarea>
+          </div>
+
+          <!-- Agent Pipeline toggle pills -->
+          <div class="form-group">
+            <label class="label">Agent Pipeline</label>
+            <div class="agent-pills" id="agent-pills">
+              <button class="agent-pill on"  data-a="url_scraper"><span class="pill-dot"></span>URL Scraper</button>
+              <button class="agent-pill on"  data-a="research"><span class="pill-dot"></span>Research</button>
+              <button class="agent-pill on"  data-a="seo"><span class="pill-dot"></span>SEO</button>
+              <button class="agent-pill on"  data-a="writer"><span class="pill-dot"></span>Writer</button>
+              <button class="agent-pill on"  data-a="editor"><span class="pill-dot"></span>Editor</button>
+              <button class="agent-pill off" data-a="fact_checker"><span class="pill-dot"></span>Fact Checker</button>
+            </div>
+          </div>
+
+          <!-- Web Content RAG toggle — matches screenshot -->
+          <div class="form-group">
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <div class="toggle-title">Web Content (RAG)</div>
+                <div class="toggle-desc">Fetch real-time web context for richer output</div>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" id="use-rag" checked />
+                <span class="t-track"></span>
+              </label>
+            </div>
+          </div>
+
+        </div><!-- /settings-scroll -->
+
+        <!-- Generate Button — matches screenshot golden button -->
+        <div class="settings-foot">
+          <button class="btn btn-gold btn-full btn-lg" id="gen-btn" onclick="startGeneration()">
+            ✦ Generate Blog
+          </button>
+        </div>
+      </div><!-- /settings-panel -->
+
+
+      <!-- ═══════════════════════════════════════════════
+           RIGHT — Generated Blog Panel
+      ══════════════════════════════════════════════════ -->
+      <div class="blog-panel">
+        <div class="blog-panel-head">
+          <span class="blog-panel-label">Generated Blog</span>
+          <div class="blog-panel-acts" id="blog-acts" style="display:none;">
+            <button class="btn btn-ghost btn-sm" onclick="doCopy()">⎘ Copy</button>
+            <button class="btn btn-ghost btn-sm" onclick="doDownload()">↓ Download</button>
+            <button class="btn btn-gold  btn-sm" onclick="doSave()">✓ Save</button>
+          </div>
+        </div>
+
+        <!-- Empty state — matches screenshot star + text -->
+        <div class="empty-state" id="empty-state">
+          <div class="empty-star">✦</div>
+          <div class="empty-title">Your generated blog will appear here</div>
+          <div class="empty-sub">Configure settings on the left and hit Generate</div>
+        </div>
+
+        <!-- Progress state -->
+        <div class="progress-wrap" id="prog-wrap">
+          <div class="prog-header">
+            <div class="prog-spin"></div>
+            <span class="prog-msg" id="prog-msg">Initializing agents…</span>
+          </div>
+          <div class="prog-track">
+            <div class="prog-fill" id="prog-fill"></div>
+          </div>
+          <div class="agent-steps" id="agent-steps"></div>
+        </div>
+
+        <!-- Blog display -->
+        <div class="blog-display" id="blog-display">
+          <div class="blog-chips" id="blog-chips"></div>
+          <div class="blog-rendered-title" id="blog-title"></div>
+          <div class="blog-body" id="blog-body"></div>
+          <div id="blog-sources" style="display:none; padding-top:16px; border-top:1px solid var(--border); margin-top:4px;">
+            <div style="font-size:.75rem;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:7px;">Sources</div>
+            <div id="src-list"></div>
+          </div>
+        </div>
+
+      </div><!-- /blog-panel -->
+
+    </div><!-- /gen-layout -->
+  </div><!-- /page-body -->
+</main>
+
+<script src="/js/utils.js"></script>
+<script>
+// ── State ──────────────────────────────────────────────
+let selModel   = 'gpt-4o';
+let kws        = [];
+let activeAgents = new Set(['url_scraper','research','seo','writer','editor']);
+let currentBlog  = null;
+let pollTimer    = null;
+
+// ── Model selection ────────────────────────────────────
+document.getElementById('model-grid').addEventListener('click', e => {
+  const c = e.target.closest('.model-card');
+  if (!c) return;
+  document.querySelectorAll('.model-card').forEach(x => x.classList.remove('selected'));
+  c.classList.add('selected');
+  selModel = c.dataset.model;
+});
+
+// ── Tags input ─────────────────────────────────────────
+document.getElementById('tags-wrap').addEventListener('click', () =>
+  document.getElementById('tag-in').focus()
+);
+document.getElementById('tag-in').addEventListener('keydown', e => {
+  const v = e.target.value.trim().replace(/,/g,'');
+  if ((e.key === 'Enter' || e.key === ',') && v) {
+    e.preventDefault();
+    addKw(v); e.target.value = '';
+  } else if (e.key === 'Backspace' && !e.target.value && kws.length) {
+    removeKw(kws[kws.length - 1]);
+  }
+});
+function addKw(k) {
+  if (k && !kws.includes(k)) { kws.push(k); renderKws(); }
+}
+function removeKw(k) {
+  kws = kws.filter(x => x !== k); renderKws();
+}
+function renderKws() {
+  const wrap = document.getElementById('tags-wrap');
+  wrap.querySelectorAll('.tag').forEach(t => t.remove());
+  const input = document.getElementById('tag-in');
+  kws.forEach(k => {
+    const t = document.createElement('div');
+    t.className = 'tag';
+    t.innerHTML = `${k}<button class="tag-x" onclick="removeKw('${k}')">×</button>`;
+    wrap.insertBefore(t, input);
+  });
+}
+
+// ── Slider ─────────────────────────────────────────────
+document.getElementById('len-slider').addEventListener('input', function() {
+  document.getElementById('len-val').textContent = this.value;
+});
+
+// ── Agent pills ────────────────────────────────────────
+document.getElementById('agent-pills').addEventListener('click', e => {
+  const pill = e.target.closest('.agent-pill');
+  if (!pill) return;
+  const a = pill.dataset.a;
+  if (activeAgents.has(a)) {
+    activeAgents.delete(a);
+    pill.classList.replace('on','off');
+  } else {
+    activeAgents.add(a);
+    pill.classList.replace('off','on');
+  }
+});
+
+// ── Generate ───────────────────────────────────────────
+async function startGeneration() {
+  const topic = document.getElementById('topic').value.trim();
+  if (!topic) {
+    document.getElementById('topic').focus();
+    document.getElementById('topic').style.borderColor = 'var(--gold)';
+    toast('Please fill out the Blog Topic field', 'err');
+    return;
+  }
+  document.getElementById('topic').style.borderColor = '';
+
+  const urlText = document.getElementById('urls').value.trim();
+  const urlSources = urlText
+    ? urlText.split('\n').map(u=>u.trim()).filter(u=>u.startsWith('http'))
+    : [];
+
+  const payload = {
+    topic, keywords: kws,
+    ai_model:     selModel,
+    tone:         document.getElementById('tone').value,
+    target_length: parseInt(document.getElementById('len-slider').value),
+    language:     document.getElementById('lang').value,
+    use_rag:      document.getElementById('use-rag').checked,
+    url_sources:  urlSources,
+    agent_chain:  Array.from(activeAgents)
+  };
+
+  // Switch UI to progress state
+  document.getElementById('empty-state').style.display    = 'none';
+  document.getElementById('blog-display').classList.remove('show');
+  document.getElementById('blog-acts').style.display      = 'none';
+  document.getElementById('prog-wrap').classList.add('show');
+
+  // Build agent steps list
+  const steps = Array.from(activeAgents);
+  const stepLabels = {
+    url_scraper: '🌐 URL Scraper',
+    research:    '🔍 Research',
+    seo:         '📊 SEO Optimizer',
+    writer:      '✍️ Writer',
+    editor:      '✅ Editor',
+    fact_checker:'🔎 Fact Checker'
+  };
+  document.getElementById('agent-steps').innerHTML = steps
+    .map(s => `<div class="agent-step" id="step-${s}">
+      <div class="step-dot" id="dot-${s}"></div>
+      <span>${stepLabels[s] || s}</span>
+    </div>`).join('');
+
+  const btn = document.getElementById('gen-btn');
+  btn.disabled = true;
+  btn.textContent = '⟳ Generating…';
+
+  try {
+    const data = await api('/blog/generate', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    pollJob(data.job_id, steps);
+  } catch(e) {
+    toast('Error: ' + e.message, 'err');
+    resetUI();
+  }
+}
+
+function pollJob(jobId, steps) {
+  let prev = 0;
+  pollTimer = setInterval(async () => {
+    try {
+      const s = await api(`/blog/status/${jobId}`);
+
+      // Update progress bar
+      document.getElementById('prog-fill').style.width = s.progress + '%';
+      document.getElementById('prog-msg').textContent  = s.message || 'Processing…';
+
+      // Animate agent dots
+      const done = Math.floor((s.progress / 100) * steps.length);
+      steps.forEach((key, i) => {
+        const dot = document.getElementById(`dot-${key}`);
+        if (!dot) return;
+        if (i < done)     dot.className = 'step-dot done';
+        else if (i===done) dot.className = 'step-dot running';
+      });
+
+      if (s.status === 'completed' && s.result) {
+        clearInterval(pollTimer);
+        showBlog(s.result);
+      } else if (s.status === 'failed') {
+        clearInterval(pollTimer);
+        toast('Generation failed: ' + s.message, 'err');
+        resetUI();
+      }
+    } catch(e) {
+      clearInterval(pollTimer);
+      toast('Connection error', 'err');
+      resetUI();
+    }
+  }, 1500);
+}
+
+function showBlog(blog) {
+  currentBlog = blog;
+  document.getElementById('prog-wrap').classList.remove('show');
+  document.getElementById('blog-acts').style.display = 'flex';
+
+  // Chips row
+  document.getElementById('blog-chips').innerHTML = `
+    <div class="b-chip">🤖 ${blog.ai_model}</div>
+    <div class="b-chip">📝 ${blog.word_count} words</div>
+    <div class="b-chip">🌐 ${(blog.language||'en').toUpperCase()}</div>
+    <div class="b-chip">🎨 ${blog.tone}</div>
+  `;
+
+  // Title & body
+  document.getElementById('blog-title').textContent = blog.title;
+  document.getElementById('blog-body').innerHTML    = md(blog.content);
+
+  // Sources
+  if (blog.sources && blog.sources.length) {
+    document.getElementById('blog-sources').style.display = 'block';
+    document.getElementById('src-list').innerHTML = blog.sources
+      .map(s=>`<a href="${s}" target="_blank"
+        style="display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--blue);text-decoration:none;margin-bottom:4px;">
+        🔗 ${s}</a>`).join('');
+  }
+
+  document.getElementById('blog-display').classList.add('show');
+  resetBtn();
+  toast('Blog generated successfully!');
+}
+
+function resetUI() {
+  document.getElementById('prog-wrap').classList.remove('show');
+  if (!currentBlog) document.getElementById('empty-state').style.display = 'flex';
+  resetBtn();
+}
+function resetBtn() {
+  const btn = document.getElementById('gen-btn');
+  btn.disabled = false;
+  btn.textContent = '✦ Generate Blog';
+}
+
+// ── Blog actions ───────────────────────────────────────
+function doCopy()     { if (currentBlog) copyText(currentBlog.content); }
+function doDownload() {
+  if (!currentBlog) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([currentBlog.content], {type:'text/markdown'}));
+  a.download = currentBlog.title.replace(/\s+/g,'_') + '.md';
+  a.click();
+}
+async function doSave() {
+  if (!currentBlog) return;
+  toast('Blog saved to My Blogs!');
+}
+</script>
+</body>
+</html>

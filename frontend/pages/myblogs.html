@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Blogs — BlogAI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .view-content {
+      max-height: 65vh; overflow-y: auto;
+      font-size: .88rem; line-height: 1.8; color: var(--text2);
+    }
+    .view-content h1,.view-content h2 {
+      font-size: 1.1rem; font-weight: 700; color: var(--text);
+      margin: 18px 0 8px; letter-spacing: -.01em;
+    }
+    .view-content h3 { font-size: .95rem; font-weight: 600; color: var(--text); margin: 12px 0 6px; }
+    .view-content p  { margin-bottom: 11px; }
+    .view-content ul { padding-left: 16px; margin-bottom: 11px; }
+    .view-content strong { color: var(--text); }
+    .empty-blogs {
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      min-height: 260px; gap: 11px; text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-box">✦</div>
+    <span class="logo-name">BlogAI</span>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="/"    class="nav-link"><span class="nav-icon">⊡</span>Dashboard</a>
+    <a href="/generate" class="nav-link"><span class="nav-icon">✦</span>Generate</a>
+    <a href="/myblogs"  class="nav-link active"><span class="nav-icon">☰</span>My Blogs</a>
+    <a href="/agents"   class="nav-link"><span class="nav-icon">◈</span>Agents</a>
+    <a href="/settings" class="nav-link"><span class="nav-icon">⚙</span>Settings</a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-ava">A</div>
+    <div><div class="user-name">admin</div><div class="user-role">Author</div></div>
+    <button class="logout-btn">⏻</button>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <!-- Header row matches screenshot: title left, "+ New Blog" button right -->
+  <div class="page-head" style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;">
+    <div>
+      <div class="page-title">My Blogs</div>
+      <div class="page-sub" id="blog-count">Loading…</div>
+    </div>
+    <a href="/generate" class="btn btn-gold" style="margin-bottom:2px;">+ New Blog</a>
+  </div>
+
+  <div class="page-body">
+
+    <!-- Toolbar — search + sort + lang filters matching screenshot -->
+    <div class="blogs-toolbar">
+      <div class="search-box" style="flex:1;">
+        <span class="search-icon">⊘</span>
+        <input type="text" class="search-in" id="search-in"
+          placeholder="Search by title, content, keywords…"
+          oninput="filterBlogs()" />
+      </div>
+      <select class="filter-sel" id="sort-sel" onchange="filterBlogs()">
+        <option value="latest">Latest First</option>
+        <option value="oldest">Oldest First</option>
+        <option value="longest">Longest First</option>
+      </select>
+      <select class="filter-sel" id="lang-sel" onchange="filterBlogs()">
+        <option value="">All Languages</option>
+        <option value="en">English</option>
+        <option value="es">Spanish</option>
+        <option value="fr">French</option>
+        <option value="de">German</option>
+        <option value="hi">Hindi</option>
+      </select>
+    </div>
+
+    <!-- Blog cards grid — matches screenshot 2-column card layout -->
+    <div class="blogs-grid" id="blogs-grid"></div>
+
+    <!-- Empty state -->
+    <div class="empty-blogs" id="empty-blogs" style="display:none;">
+      <div style="font-size:2.5rem;opacity:.2">📄</div>
+      <div style="font-size:.95rem;font-weight:600;color:var(--text2)">No blogs found</div>
+      <div style="font-size:.83rem;color:var(--text3)">Generate your first blog using the AI pipeline</div>
+      <a href="/generate" class="btn btn-gold">+ Generate Blog</a>
+    </div>
+
+  </div>
+</main>
+
+<!-- ── View Modal ─────────────────────────────────────── -->
+<div class="overlay" id="view-modal">
+  <div class="modal modal-lg">
+    <div class="modal-head">
+      <span class="modal-title" id="view-title">Blog Post</span>
+      <button class="modal-x" onclick="closeModal('view-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="view-content" id="view-content"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="doCopy()">⎘ Copy</button>
+      <button class="btn btn-ghost" onclick="doDownload()">↓ Download</button>
+      <button class="btn btn-gold" onclick="closeModal('view-modal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Delete Modal ───────────────────────────────────── -->
+<div class="overlay" id="del-modal">
+  <div class="modal" style="max-width:400px;">
+    <div class="modal-head">
+      <span class="modal-title">Delete Blog</span>
+      <button class="modal-x" onclick="closeModal('del-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--text2);font-size:.88rem;line-height:1.6;">
+        Are you sure you want to delete <strong id="del-name" style="color:var(--text)"></strong>?
+        This action cannot be undone.
+      </p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal('del-modal')">Cancel</button>
+      <button class="btn btn-danger" id="del-confirm-btn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script src="/js/utils.js"></script>
+<script>
+let allBlogs = [];
+let viewBlog = null;
+
+// Load all blogs on page load
+async function loadBlogs() {
+  try {
+    allBlogs = await api('/blog/list');
+    render(allBlogs);
+    document.getElementById('blog-count').textContent =
+      `${allBlogs.length} post${allBlogs.length !== 1 ? 's' : ''} in your library`;
+  } catch(e) {
+    document.getElementById('blog-count').textContent = 'Could not connect to API';
+    showEmpty();
+  }
+}
+
+function filterBlogs() {
+  const q    = document.getElementById('search-in').value.toLowerCase();
+  const sort = document.getElementById('sort-sel').value;
+  const lang = document.getElementById('lang-sel').value;
+
+  let list = allBlogs.filter(b => {
+    const matchQ    = !q || b.title.toLowerCase().includes(q)
+                        || b.topic.toLowerCase().includes(q)
+                        || (b.keywords||[]).some(k=>k.toLowerCase().includes(q));
+    const matchLang = !lang || b.language === lang;
+    return matchQ && matchLang;
+  });
+
+  if (sort === 'latest')  list.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  if (sort === 'oldest')  list.sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+  if (sort === 'longest') list.sort((a,b)=>(b.word_count||0)-(a.word_count||0));
+
+  render(list);
+}
+
+function render(blogs) {
+  const grid  = document.getElementById('blogs-grid');
+  const empty = document.getElementById('empty-blogs');
+  if (!blogs.length) { grid.innerHTML = ''; showEmpty(); return; }
+  empty.style.display = 'none';
+
+  // Matches screenshot cards: title, chips (model/lang/words), excerpt, date, View/Edit/Delete
+  grid.innerHTML = blogs.map(b => `
+    <div class="blog-card">
+      <div class="bc-body">
+        <div class="bc-title">${b.title}</div>
+        <div class="bc-chips">
+          <span class="bc-chip c-model">🤖 ${b.ai_model}</span>
+          <span class="bc-chip c-lang">🌐 ${(b.language||'en').toUpperCase()}</span>
+          <span class="bc-chip c-words">📄 ${b.word_count}w</span>
+        </div>
+        <div class="bc-excerpt">${b.content.replace(/[#*`]/g,'').slice(0,200)}…</div>
+        <div class="bc-date">📅 ${fmtDate(b.created_at)}</div>
+      </div>
+      <div class="bc-footer">
+        <button class="btn btn-ghost btn-sm" style="flex:1;" onclick="viewPost('${b.id}')">👁 View</button>
+        <button class="btn btn-ghost btn-sm" style="flex:1;" onclick="editPost('${b.id}')">✎ Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="confirmDelete('${b.id}','${b.title.replace(/'/g,'')}')">🗑</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function showEmpty() {
+  document.getElementById('empty-blogs').style.display = 'flex';
+}
+
+function viewPost(id) {
+  const b = allBlogs.find(x => x.id === id);
+  if (!b) return;
+  viewBlog = b;
+  document.getElementById('view-title').textContent   = b.title;
+  document.getElementById('view-content').innerHTML   = md(b.content);
+  openModal('view-modal');
+}
+
+function editPost(id) {
+  localStorage.setItem('edit_id', id);
+  location.href = '/generate';
+}
+
+function confirmDelete(id, name) {
+  document.getElementById('del-name').textContent = name;
+  document.getElementById('del-confirm-btn').onclick = () => deletePost(id);
+  openModal('del-modal');
+}
+
+async function deletePost(id) {
+  try {
+    await api(`/blog/${id}`, { method: 'DELETE' });
+    allBlogs = allBlogs.filter(b => b.id !== id);
+    filterBlogs();
+    closeModal('del-modal');
+    document.getElementById('blog-count').textContent =
+      `${allBlogs.length} posts in your library`;
+    toast('Blog deleted');
+  } catch(e) { toast('Failed to delete', 'err'); }
+}
+
+function doCopy()     { if (viewBlog) copyText(viewBlog.content); }
+function doDownload() {
+  if (!viewBlog) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([viewBlog.content], {type:'text/markdown'}));
+  a.download = viewBlog.title.replace(/\s+/g,'_') + '.md';
+  a.click();
+}
+
+loadBlogs();
+</script>
+</body>
+</html>

@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Settings — BlogAI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-box">✦</div>
+    <span class="logo-name">BlogAI</span>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="/"    class="nav-link"><span class="nav-icon">⊡</span>Dashboard</a>
+    <a href="/generate" class="nav-link"><span class="nav-icon">✦</span>Generate</a>
+    <a href="/myblogs"  class="nav-link"><span class="nav-icon">☰</span>My Blogs</a>
+    <a href="/agents"   class="nav-link"><span class="nav-icon">◈</span>Agents</a>
+    <a href="/settings" class="nav-link active"><span class="nav-icon">⚙</span>Settings</a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-ava">A</div>
+    <div><div class="user-name">admin</div><div class="user-role">Author</div></div>
+    <button class="logout-btn">⏻</button>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="page-head">
+    <div class="page-title">Settings</div>
+    <div class="page-sub">Configure your BlogAI environment</div>
+  </div>
+  <div class="page-body">
+    <div class="settings-layout">
+
+      <!-- Settings nav tabs -->
+      <div class="settings-nav">
+        <button class="sn-item active" onclick="showSec('api',this)">🔑 API Keys</button>
+        <button class="sn-item" onclick="showSec('models',this)">🤖 Models</button>
+        <button class="sn-item" onclick="showSec('db',this)">🗄️ Vector DB</button>
+        <button class="sn-item" onclick="showSec('gen',this)">⚙ Generation</button>
+        <button class="sn-item" onclick="showSec('about',this)">ℹ About</button>
+      </div>
+
+      <!-- Content panels -->
+      <div>
+
+        <!-- API Keys -->
+        <div class="card s-section show" id="sec-api">
+          <div class="card-title">API Keys</div>
+
+          <div class="form-group">
+            <label class="label">OpenAI API Key <span class="req">*</span></label>
+            <div class="key-row">
+              <input type="password" class="input" id="oai-key" placeholder="sk-…" />
+              <button class="btn btn-ghost btn-sm" onclick="toggleKey('oai-key')">👁</button>
+            </div>
+            <div style="font-size:.77rem;color:var(--text3);margin-top:5px;">
+              Required for GPT-4o, GPT-4, GPT-3.5.
+              Get it at <a href="https://platform.openai.com/api-keys" target="_blank" style="color:var(--gold);">platform.openai.com</a>
+            </div>
+          </div>
+
+          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;font-size:.8rem;color:var(--text3);line-height:1.6;">
+            ⚠️ Keys entered here are saved to <strong style="color:var(--text2)">browser localStorage</strong> only.
+            For production, set <code style="background:var(--surface3);padding:1px 5px;border-radius:3px;color:var(--blue);">OPENAI_API_KEY</code> in your <code style="background:var(--surface3);padding:1px 5px;border-radius:3px;color:var(--blue);">.env</code> file.
+          </div>
+
+          <div style="display:flex;gap:8px;margin-top:4px;">
+            <button class="btn btn-gold" onclick="saveKeys()">Save Keys</button>
+            <button class="btn btn-ghost" onclick="testConn()">Test Connection</button>
+          </div>
+        </div>
+
+        <!-- Models -->
+        <div class="card s-section" id="sec-models">
+          <div class="card-title">Default Model Settings</div>
+
+          <div class="form-group">
+            <label class="label">Default AI Model</label>
+            <select class="select" id="def-model">
+              <option value="gpt-4o">GPT-4o — Fast, balanced (recommended)</option>
+              <option value="gpt-4">GPT-4 — Best quality, higher cost</option>
+              <option value="gpt-3.5-turbo">GPT-3.5 Turbo — Fast, low cost</option>
+              <option value="gpt-4o-mini">GPT-4o Mini — Balanced, low cost</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="label">Default Tone</label>
+            <select class="select" id="def-tone">
+              <option value="professional">Professional</option>
+              <option value="casual">Casual</option>
+              <option value="academic">Academic</option>
+              <option value="creative">Creative</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="label">Default Length:
+              <span id="def-len-v" style="color:var(--gold);font-weight:700;">1000</span> words
+            </label>
+            <input type="range" min="500" max="3000" step="100" value="1000" id="def-len"
+              oninput="document.getElementById('def-len-v').textContent=this.value" />
+          </div>
+
+          <button class="btn btn-gold" onclick="toast('Model settings saved!')">Save Settings</button>
+        </div>
+
+        <!-- Vector DB -->
+        <div class="card s-section" id="sec-db">
+          <div class="card-title">Vector Database (ChromaDB)</div>
+
+          <div id="col-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
+            <div style="color:var(--text3);font-size:.85rem;">Loading collections…</div>
+          </div>
+
+          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;font-size:.82rem;color:var(--text3);line-height:1.8;">
+            <strong style="color:var(--text2)">Engine:</strong> ChromaDB Persistent<br/>
+            <strong style="color:var(--text2)">Embeddings:</strong> text-embedding-3-small (OpenAI)<br/>
+            <strong style="color:var(--text2)">Similarity:</strong> Cosine distance<br/>
+            <strong style="color:var(--text2)">Storage:</strong> ./data/chroma_db
+          </div>
+
+          <button class="btn btn-ghost btn-sm" onclick="loadCols()">↺ Refresh</button>
+        </div>
+
+        <!-- Generation -->
+        <div class="card s-section" id="sec-gen">
+          <div class="card-title">Generation Settings</div>
+
+          <div class="form-group">
+            <label class="label">Max Tokens per Request</label>
+            <select class="select">
+              <option value="2000">2,000 tokens</option>
+              <option value="4000" selected>4,000 tokens</option>
+              <option value="8000">8,000 tokens</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="label">RAG Top-K Results</label>
+            <select class="select">
+              <option value="3">3 chunks</option>
+              <option value="5" selected>5 chunks</option>
+              <option value="10">10 chunks</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <div class="toggle-title">Fact Checker by Default</div>
+                <div class="toggle-desc">Always include fact checking in pipeline</div>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" id="auto-fc" />
+                <span class="t-track"></span>
+              </label>
+            </div>
+          </div>
+
+          <button class="btn btn-gold" onclick="toast('Settings saved!')">Save Settings</button>
+        </div>
+
+        <!-- About -->
+        <div class="card s-section" id="sec-about">
+          <div class="card-title">About BlogAI</div>
+
+          <div style="display:flex;align-items:center;gap:12px;padding:14px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:14px;">
+            <div style="font-size:2rem;">✦</div>
+            <div>
+              <div style="font-weight:700;font-size:1rem;">BlogAI</div>
+              <div style="font-size:.78rem;color:var(--text3);">v1.0.0 · Multi-Agent RAG Blog Generator</div>
+            </div>
+          </div>
+
+          <div style="font-size:.83rem;color:var(--text3);line-height:1.9;margin-bottom:14px;">
+            <strong style="color:var(--text2)">Backend:</strong> FastAPI + Python 3.11<br/>
+            <strong style="color:var(--text2)">AI:</strong> OpenAI GPT-4o (chat) + text-embedding-3-small<br/>
+            <strong style="color:var(--text2)">Vector DB:</strong> ChromaDB (persistent, cosine similarity)<br/>
+            <strong style="color:var(--text2)">Agents:</strong> URL Scraper · Research · SEO · Writer · Editor · Fact Checker<br/>
+            <strong style="color:var(--text2)">API Docs:</strong>
+            <a href="http://localhost:8000/api/docs" target="_blank" style="color:var(--gold);">localhost:8000/api/docs</a>
+          </div>
+
+          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px;">
+            <div style="font-size:.72rem;font-weight:700;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px;">Quick Start</div>
+            <code style="font-size:.8rem;color:var(--green);display:block;margin-bottom:4px;">pip install -r requirements.txt</code>
+            <code style="font-size:.8rem;color:var(--green);display:block;margin-bottom:4px;">cp .env.example .env  # add OpenAI key</code>
+            <code style="font-size:.8rem;color:var(--green);display:block;">python main.py</code>
+          </div>
+        </div>
+
+      </div><!-- /content -->
+    </div><!-- /settings-layout -->
+  </div>
+</main>
+
+<script src="/js/utils.js"></script>
+<script>
+function showSec(id, btn) {
+  document.querySelectorAll('.s-section').forEach(s => s.classList.remove('show'));
+  document.querySelectorAll('.sn-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('sec-'+id).classList.add('show');
+  btn.classList.add('active');
+  if (id === 'db') loadCols();
+}
+
+function toggleKey(id) {
+  const el = document.getElementById(id);
+  el.type = el.type === 'password' ? 'text' : 'password';
+}
+
+function saveKeys() {
+  const k = document.getElementById('oai-key').value.trim();
+  if (k) { localStorage.setItem('oai_key', k); toast('API key saved!'); }
+  else     toast('Enter an API key', 'err');
+}
+
+async function testConn() {
+  try {
+    await api('/blog/list');
+    toast('✓ API connection successful!');
+  } catch(e) {
+    toast('Connection failed — is server running on port 8000?', 'err');
+  }
+}
+
+async function loadCols() {
+  try {
+    const d = await api('/rag/collections');
+    const el = document.getElementById('col-list');
+    if (!d.collections.length) {
+      el.innerHTML = '<div style="color:var(--text3);font-size:.83rem;">No collections yet. Create an agent to build a knowledge base.</div>';
+      return;
+    }
+    el.innerHTML = d.collections.map(c => `
+      <div style="display:flex;align-items:center;justify-content:space-between;
+        padding:10px 12px;background:var(--surface2);border:1px solid var(--border);
+        border-radius:var(--radius-sm);">
+        <div>
+          <div style="font-size:.86rem;font-weight:600;color:var(--text2);">${c.name}</div>
+          <div style="font-size:.75rem;color:var(--text3);">Vector collection</div>
+        </div>
+        <span style="font-family:monospace;font-size:.9rem;font-weight:700;color:var(--gold);">${c.count}</span>
+      </div>
+    `).join('');
+  } catch(e) {
+    document.getElementById('col-list').innerHTML =
+      '<div style="color:var(--text3);font-size:.83rem;">Could not load — is the API running?</div>';
+  }
+}
+
+// Restore saved key
+const saved = localStorage.getItem('oai_key');
+if (saved) document.getElementById('oai-key').value = saved;
+</script>
+</body>
+</html>

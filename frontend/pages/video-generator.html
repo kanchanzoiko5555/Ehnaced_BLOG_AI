@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Video Generator — BlogAI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .tool-hero {
+      background: linear-gradient(135deg, rgba(239,68,68,0.15) 0%, rgba(240,180,41,0.1) 100%);
+      border: 1px solid rgba(239,68,68,0.25);
+      border-radius: var(--radius); padding: 28px 32px;
+      margin-bottom: 24px; display: flex; align-items: center; gap: 20px;
+    }
+    .tool-hero-icon { font-size: 2.8rem; }
+    .tool-hero-title { font-size: 1.5rem; font-weight: 700; color: var(--text); }
+    .tool-hero-sub { color: var(--text2); font-size: 0.9rem; margin-top: 4px; }
+    .model-tag-red {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 10px; border-radius: 20px; font-size: 0.75rem;
+      background: rgba(239,68,68,0.15); color: var(--red);
+      border: 1px solid rgba(239,68,68,0.3);
+    }
+    .gen-layout { display: grid; grid-template-columns: 380px 1fr; gap: 20px; }
+    @media(max-width:900px){ .gen-layout { grid-template-columns: 1fr; } }
+
+    .form-group label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--text2); margin-bottom: 6px; text-transform: uppercase; letter-spacing:.04em; }
+    .form-group textarea, .form-group select, .form-group input {
+      width: 100%; background: var(--surface2); border: 1px solid var(--border2);
+      border-radius: var(--radius-sm); color: var(--text); font-size: 0.9rem;
+      padding: 10px 12px; outline: none; transition: var(--transition); font-family: inherit;
+    }
+    .form-group textarea:focus, .form-group select:focus { border-color: var(--red); }
+    .form-group textarea { resize: vertical; min-height: 100px; }
+
+    .style-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .style-btn {
+      padding: 10px 8px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border2); background: var(--surface2);
+      color: var(--text2); cursor: pointer; font-size: 0.82rem;
+      text-align: center; transition: var(--transition);
+    }
+    .style-btn:hover, .style-btn.active {
+      border-color: var(--red); color: var(--red); background: rgba(239,68,68,0.1);
+    }
+    .btn-red {
+      background: linear-gradient(135deg, #b91c1c, #ef4444);
+      color: #fff; border: none; padding: 13px 24px;
+      border-radius: var(--radius-sm); cursor: pointer;
+      font-size: 0.95rem; font-weight: 600; width: 100%;
+      transition: var(--transition);
+    }
+    .btn-red:hover { opacity: 0.88; transform: translateY(-1px); }
+    .btn-red:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .video-result-area {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); min-height: 500px;
+      display: flex; flex-direction: column;
+    }
+    .result-header {
+      padding: 16px 20px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .result-body {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      padding: 24px; flex-direction: column; gap: 16px;
+    }
+    .placeholder-box {
+      width: 100%; max-width: 560px; aspect-ratio: 16/9;
+      border: 2px dashed var(--border2); border-radius: var(--radius);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: var(--text3); gap: 12px;
+    }
+    .loading-spinner { display: none; flex-direction: column; align-items: center; gap: 16px; }
+    .spinner {
+      width: 56px; height: 56px;
+      border: 3px solid var(--border2); border-top-color: var(--red);
+      border-radius: 50%; animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #video-player { width: 100%; max-width: 560px; border-radius: var(--radius); display: none; }
+    .btn-sm {
+      padding: 8px 16px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border2); background: var(--surface2);
+      color: var(--text2); cursor: pointer; font-size: 0.82rem;
+      transition: var(--transition); display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-sm:hover { border-color: var(--red); color: var(--red); }
+    .vid-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+    .motion-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; }
+    .motion-btn {
+      padding: 8px 4px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border2); background: var(--surface2);
+      color: var(--text2); cursor: pointer; font-size: 0.78rem;
+      text-align: center; transition: var(--transition);
+    }
+    .motion-btn:hover, .motion-btn.active {
+      border-color: var(--red); color: var(--red); background: rgba(239,68,68,0.1);
+    }
+
+    .coming-soon-badge {
+      background: rgba(240,180,41,0.15); color: var(--gold);
+      border: 1px solid var(--gold-border); border-radius: 20px;
+      padding: 3px 12px; font-size: 0.73rem; font-weight: 600;
+    }
+
+    .model-card {
+      border: 1px solid var(--border2); border-radius: var(--radius-sm);
+      padding: 12px 14px; cursor: pointer; transition: var(--transition);
+      display: flex; gap: 12px; align-items: flex-start;
+    }
+    .model-card:hover, .model-card.active { border-color: var(--red); background: rgba(239,68,68,0.07); }
+    .model-card-icon { font-size: 1.5rem; }
+    .model-card-name { font-weight: 600; font-size: 0.88rem; }
+    .model-card-desc { font-size: 0.78rem; color: var(--text2); margin-top: 2px; }
+  </style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-box">✦</div>
+    <span class="logo-name">BlogAI</span>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="/"                class="nav-link"><span class="nav-icon">⊡</span>Dashboard</a>
+    <a href="/generate"        class="nav-link"><span class="nav-icon">✦</span>Generate Blog</a>
+    <a href="/image-generator" class="nav-link"><span class="nav-icon">🖼</span>AI Images</a>
+    <a href="/video-generator" class="nav-link active"><span class="nav-icon">🎬</span>AI Videos</a>
+    <a href="/chat"            class="nav-link"><span class="nav-icon">💬</span>AI Chat</a>
+    <a href="/myblogs"         class="nav-link"><span class="nav-icon">☰</span>My Blogs</a>
+    <a href="/agents"          class="nav-link"><span class="nav-icon">◈</span>Agents</a>
+    <a href="/settings"        class="nav-link"><span class="nav-icon">⚙</span>Settings</a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-ava">A</div>
+    <div><div class="user-name">admin</div><div class="user-role">Author</div></div>
+    <button class="logout-btn" title="Logout">⏻</button>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="page-head">
+    <div class="page-title">AI Video Generator</div>
+    <div class="page-sub">Generate short AI videos from text prompts</div>
+  </div>
+
+  <div class="page-body">
+
+    <div class="tool-hero">
+      <div class="tool-hero-icon">🎬</div>
+      <div>
+        <div class="tool-hero-title">Text-to-Video Generation</div>
+        <div class="tool-hero-sub">Choose your model · Set your style · Generate in seconds</div>
+      </div>
+      <div style="margin-left:auto; display:flex; flex-direction:column; gap:6px; align-items:flex-end;">
+        <span class="model-tag-red">🎬 Sora / Runway / Pika</span>
+        <span class="coming-soon-badge">✦ New Feature</span>
+      </div>
+    </div>
+
+    <div class="gen-layout">
+
+      <!-- Controls -->
+      <div>
+        <div class="card" style="padding:20px; display:flex; flex-direction:column; gap:16px;">
+
+          <div class="form-group">
+            <label>Choose AI Model</label>
+            <div style="display:flex; flex-direction:column; gap:8px;" id="model-selector">
+              <div class="model-card active" data-model="sora">
+                <div class="model-card-icon">🤖</div>
+                <div>
+                  <div class="model-card-name">OpenAI Sora</div>
+                  <div class="model-card-desc">Best quality · Up to 60s · Cinematic</div>
+                </div>
+              </div>
+              <div class="model-card" data-model="runway">
+                <div class="model-card-icon">🚀</div>
+                <div>
+                  <div class="model-card-name">Runway Gen-3</div>
+                  <div class="model-card-desc">Fast · Creative · Great for short clips</div>
+                </div>
+              </div>
+              <div class="model-card" data-model="pika">
+                <div class="model-card-icon">⚡</div>
+                <div>
+                  <div class="model-card-name">Pika 1.0</div>
+                  <div class="model-card-desc">Anime & stylized · Quick results</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Video Prompt</label>
+            <textarea id="vid-prompt" placeholder="A serene mountain landscape at golden hour, cinematic camera pan, birds flying, ultra realistic..."></textarea>
+          </div>
+
+          <div class="form-group">
+            <label>Video Style</label>
+            <div class="style-grid" id="vstyle-grid">
+              <button class="style-btn active" data-style="cinematic">🎬 Cinematic</button>
+              <button class="style-btn" data-style="anime">⛩️ Anime</button>
+              <button class="style-btn" data-style="realistic">📷 Realistic</button>
+              <button class="style-btn" data-style="3d animated">🧊 3D Animated</button>
+              <button class="style-btn" data-style="documentary">📹 Documentary</button>
+              <button class="style-btn" data-style="timelapse">⏩ Timelapse</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Camera Motion</label>
+            <div class="motion-grid" id="motion-grid">
+              <button class="motion-btn active" data-motion="static">📍 Static</button>
+              <button class="motion-btn" data-motion="pan left">◀ Pan L</button>
+              <button class="motion-btn" data-motion="pan right">▶ Pan R</button>
+              <button class="motion-btn" data-motion="zoom in">🔍 Zoom In</button>
+              <button class="motion-btn" data-motion="zoom out">🔭 Zoom Out</button>
+              <button class="motion-btn" data-motion="orbit">🔄 Orbit</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Duration</label>
+            <select id="vid-duration">
+              <option value="4">4 seconds</option>
+              <option value="8" selected>8 seconds</option>
+              <option value="16">16 seconds</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Aspect Ratio</label>
+            <select id="vid-ratio">
+              <option value="16:9" selected>16:9 — Landscape (YouTube)</option>
+              <option value="9:16">9:16 — Portrait (Reels/TikTok)</option>
+              <option value="1:1">1:1 — Square (Instagram)</option>
+            </select>
+          </div>
+
+          <button class="btn-red" id="vid-gen-btn" onclick="generateVideo()">
+            🎬 Generate Video
+          </button>
+        </div>
+      </div>
+
+      <!-- Result -->
+      <div class="video-result-area">
+        <div class="result-header">
+          <div style="font-weight:600;font-size:.95rem;">Generated Video</div>
+          <span class="model-tag-red" id="vid-model-label">🎬 OpenAI Sora</span>
+        </div>
+        <div class="result-body" id="vid-result-body">
+
+          <div class="placeholder-box" id="vid-placeholder">
+            <div style="font-size:3rem;">🎬</div>
+            <div style="font-size:.9rem;">Your video will appear here</div>
+            <div style="font-size:.78rem;color:var(--text3);">Describe a scene and click Generate</div>
+          </div>
+
+          <div class="loading-spinner" id="vid-loading">
+            <div class="spinner"></div>
+            <div style="color:var(--text2);font-size:.9rem;" id="vid-loading-title">Generating your video...</div>
+            <div style="color:var(--text3);font-size:.8rem;" id="vid-loading-msg">Setting up the scene...</div>
+            <div style="width:300px;height:4px;background:var(--border2);border-radius:4px;overflow:hidden;margin-top:8px;">
+              <div id="vid-progress-bar" style="height:100%;background:var(--red);width:0%;transition:width 0.5s;border-radius:4px;"></div>
+            </div>
+            <div style="font-size:.78rem;color:var(--text3);" id="vid-pct">0%</div>
+          </div>
+
+          <video id="video-player" controls style="display:none; width:100%; max-width:560px; border-radius:var(--radius);"></video>
+
+          <div class="vid-actions" id="vid-actions" style="display:none;">
+            <button class="btn-sm" onclick="downloadVideo()">⬇️ Download</button>
+            <button class="btn-sm" onclick="regenerateVideo()">🔄 Regenerate</button>
+            <button class="btn-sm" onclick="shareVideo()">🔗 Share</button>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<script src="/js/utils.js"></script>
+<script>
+let selectedVStyle  = 'cinematic';
+let selectedMotion  = 'static';
+let selectedVModel  = 'sora';
+let currentVideoUrl = '';
+
+document.querySelectorAll('#model-selector .model-card').forEach(c => {
+  c.addEventListener('click', () => {
+    document.querySelectorAll('#model-selector .model-card').forEach(x => x.classList.remove('active'));
+    c.classList.add('active');
+    selectedVModel = c.dataset.model;
+    document.getElementById('vid-model-label').textContent = '🎬 ' + c.querySelector('.model-card-name').textContent;
+  });
+});
+document.querySelectorAll('#vstyle-grid .style-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('#vstyle-grid .style-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); selectedVStyle = b.dataset.style;
+  });
+});
+document.querySelectorAll('#motion-grid .motion-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('#motion-grid .motion-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); selectedMotion = b.dataset.motion;
+  });
+});
+
+async function generateVideo() {
+  const prompt = document.getElementById('vid-prompt').value.trim();
+  if (!prompt) { toast('Please enter a video prompt', 'err'); return; }
+  const duration = document.getElementById('vid-duration').value;
+  const ratio    = document.getElementById('vid-ratio').value;
+  const fullPrompt = `${prompt}, ${selectedVStyle} style, ${selectedMotion} camera`;
+
+  document.getElementById('vid-placeholder').style.display = 'none';
+  document.getElementById('video-player').style.display    = 'none';
+  document.getElementById('vid-actions').style.display     = 'none';
+  document.getElementById('vid-loading').style.display     = 'flex';
+  document.getElementById('vid-gen-btn').disabled = true;
+
+  // Progress animation
+  let pct = 0;
+  const msgs = ['Initializing AI model...','Building scene...','Adding motion...','Rendering frames...','Applying style...','Finalizing...'];
+  let mi = 0;
+  const prog = setInterval(() => {
+    pct = Math.min(pct + Math.random() * 12, 92);
+    document.getElementById('vid-progress-bar').style.width = pct + '%';
+    document.getElementById('vid-pct').textContent = Math.round(pct) + '%';
+    document.getElementById('vid-loading-msg').textContent = msgs[mi % msgs.length]; mi++;
+  }, 1800);
+
+  try {
+    const res = await api('/video/generate', {
+      method: 'POST',
+      body: JSON.stringify({ prompt: fullPrompt, model: selectedVModel, duration: parseInt(duration), aspect_ratio: ratio })
+    });
+    clearInterval(prog);
+    document.getElementById('vid-progress-bar').style.width = '100%';
+    document.getElementById('vid-pct').textContent = '100%';
+
+    setTimeout(() => {
+      document.getElementById('vid-loading').style.display = 'none';
+      currentVideoUrl = res.url || res.video_url;
+      const vid = document.getElementById('video-player');
+      vid.src = currentVideoUrl;
+      vid.style.display = 'block';
+      document.getElementById('vid-actions').style.display = 'flex';
+      toast('Video generated!');
+    }, 500);
+
+  } catch(e) {
+    clearInterval(prog);
+    document.getElementById('vid-loading').style.display  = 'none';
+    document.getElementById('vid-placeholder').style.display = 'flex';
+    toast('Generation failed: ' + e.message, 'err');
+  }
+  document.getElementById('vid-gen-btn').disabled = false;
+}
+
+function downloadVideo() {
+  if (!currentVideoUrl) return;
+  const a = document.createElement('a'); a.href = currentVideoUrl;
+  a.download = 'blogai-video.mp4'; a.target = '_blank'; a.click();
+  toast('Downloading...');
+}
+function regenerateVideo() { generateVideo(); }
+function shareVideo() { if (currentVideoUrl) copyText(currentVideoUrl); }
+</script>
+</body>
+</html>
